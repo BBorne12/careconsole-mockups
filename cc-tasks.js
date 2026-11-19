@@ -20,6 +20,7 @@
   const addDays = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
   const addMonths = (s, n) => { const d = fromIso(s); d.setMonth(d.getMonth() + n); return iso(d); };
   const mdy = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${m}/${d}/${y}`; };
+  const wrap80 = text => text.split('\n').flatMap(line => { const out = []; let s = line; while (s.length > 80) { let i = s.lastIndexOf(' ', 80); if (i < 20) i = 80; out.push(s.slice(0, i)); s = s.slice(i).replace(/^ /, ''); } out.push(s); return out; }).join('\n');
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // ---------- Data ----------
@@ -91,6 +92,9 @@
   .tkDlg { background: #fff; width: 640px; max-width: 100%; border-radius: 4px; padding: 20px 26px; position: relative; color: #333; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 14px; }
   .tkDlg h2 { color: #004a98; margin: 0 0 4px; font-size: 22px; }
   .tkDlg .x { position: absolute; top: 14px; right: 18px; width: 28px; height: 28px; border: 2px solid #004a98; border-radius: 50%; background: none; color: #004a98; cursor: pointer; }
+  .tkDlg .noteHd { display: flex; align-items: flex-end; gap: 8px; } .tkDlg .noteHd label.f { margin-right: auto; }
+  .tkDlg #tkCopy { font: inherit; font-size: 12px; font-weight: 600; background: #004a98; color: #fff; border: 2px solid #004a98; border-radius: 3px; padding: 3px 14px; cursor: pointer; margin-bottom: 3px; }
+  .tkDlg #tkCopyMsg { font-size: 12px; color: #1e7b34; margin-bottom: 5px; }
   .tkDlg label.f { display: block; font-weight: 600; margin: 12px 0 3px; } .tkDlg .req { color: #b3261e; }
   .tkDlg select, .tkDlg input[type=text], .tkDlg input[type=date], .tkDlg textarea { font: inherit; font-size: 14px; border: 1px solid #a9a9a9; padding: 3px 6px; border-radius: 2px; }
   .tkDlg textarea { width: 100%; height: 130px; box-sizing: border-box; resize: vertical; }
@@ -118,12 +122,22 @@
       <div style="margin-top:10px"><b>Patient Name:</b> <span class="pts">${pts.map(p => esc(p.name)).join('; ')}</span></div>
       <label class="f" for="tkName">Task Name <span class="req">*</span></label><select id="tkName"><option value="">Select</option>${NAMES.map(n => `<option ${t && (known ? t.title === n : n === 'Other') ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <input type="text" id="tkOther" placeholder="Enter task name" maxlength="50" style="margin-left:8px;width:230px;${t && !known ? '' : 'display:none'}" value="${t && !known ? esc(t.title) : ''}">
-      <label class="f" for="tkNote">Task Note</label><textarea id="tkNote">${esc(t ? t.note : '')}</textarea>
+      <div class="noteHd"><label class="f" for="tkNote">Task Note</label><span id="tkCopyMsg" role="status"></span><button type="button" id="tkCopy">COPY to CPRS</button></div><textarea id="tkNote">${esc(t ? t.note : '')}</textarea>
       <div class="tabs">${['Monthly Task', 'Weekly Task', 'Single Task'].map(x => `<span data-tab="${x}" class="${x === tab ? 'on' : ''}">${x}</span>`).join('')}</div><div class="body" id="tkBody"></div>
       <div class="err" id="tkErr"></div>
       <div class="foot"><button data-close>Close</button>${t && t.status === 'Not Completed' ? '<button id="tkCancel">Cancel Task</button>' : ''}<button class="pri" id="tkSave">${t ? 'Save' : 'Create'}</button></div></div>`;
     document.body.appendChild(ov);
     const $ = id => ov.querySelector('#' + id), err = m => $('tkErr').textContent = m;
+    // COPY to CPRS: the note text, wrapped for an 80-column CPRS note, goes to the clipboard
+    $('tkCopy').onclick = async () => {
+      const text = wrap80($('tkNote').value.trim()), msg = $('tkCopyMsg');
+      if (!text) { msg.style.color = '#b3261e'; msg.textContent = 'There is no task note to copy.'; return; }
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch { }
+      if (!ok) { const ta = document.createElement('textarea'); ta.value = text; ov.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch { } ta.remove(); }
+      msg.style.color = ok ? '#1e7b34' : '#b3261e';
+      msg.textContent = ok ? 'Data has been copied' : 'The data could not be copied. Select and copy it manually.';
+    };
     const opt = (list, cur) => `<option value="">Select</option>${list.map(x => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}`;
     function draw() {
       ov.querySelectorAll('[data-tab]').forEach(s => s.classList.toggle('on', s.dataset.tab === tab));
