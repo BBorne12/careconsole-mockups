@@ -39,10 +39,33 @@
     if (!Array.isArray(T)) { T = seed(); save(T); }
     // Added later: created with Task Name "Other" and a custom name, as on the real site
     if (!T.some(t => t.id === 'tx16') && !store.getItem('ccTaskSeed16')) {
-      T.push({ id: 'tx16', pt: 'miles', title: '16 Days Device Reported', due: addDays(TODAY, 1), rec: 'Every 30 Days', end: '', by: ME, status: 'Not Completed', note: 'Confirm the device has reported on at least 16 days in the current 30-day period.' });
-      store.setItem('ccTaskSeed16', '1'); save(T);
+      T.push({ id: 'tx16', pt: 'miles', title: DEV16, due: addDays(TODAY, 1), rec: 'Every 30 Days', end: '', by: ME, status: 'Not Completed', note: '' });
+      store.setItem('ccTaskSeed16', '1');
+    }
+    // Renamed from "16 Days Device Reported"; the note is the HT monthly note text filled in for the patient
+    if (!store.getItem('ccTaskSeed16b')) {
+      T.forEach(t => { if (t.title === '16 Days Device Reported' || t.title === DEV16) { t.title = DEV16; if (t.status === 'Not Completed') t.note = dev16Note(t.pt, t.due); } });
+      store.setItem('ccTaskSeed16b', '1'); save(T);
     }
     return T;
+  }
+  // ---------- "16 Device Reported Sessions" task note ----------
+  const DEV16 = '16 Device Reported Sessions';
+  const DISEASE = { HTN: 'Hypertension', HF: 'Heart Failure', WM: 'Weight Management' };
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  // Days with device data in the month the task is due (data runs from 1/1/2026 = day 0 through today)
+  function dev16Note(pt, due) {
+    const p = typeof CC_RAW !== 'undefined' ? CC_RAW.find(r => r.id === pt) : null;
+    const d = fromIso(due), first = new Date(d.getFullYear(), d.getMonth(), 1), last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    const day0 = new Date(2026, 0, 1), di = x => Math.round((x - day0) / 864e5);
+    let days = 0;
+    if (p) for (let i = Math.max(0, di(first)); i <= Math.min(di(last), di(fromIso(TODAY)), p.vit.length - 1); i++) if (p.vit[i]) days++;
+    return 'The Veteran is enrolled in the Home Telehealth (HT) program and continues to be monitored via HT technology. '
+      + 'The data sent by the Veteran is reviewed and analyzed by the HT staff, who provide ongoing case management and Veteran health education '
+      + 'while communicating and collaborating with the health care team as appropriate.\n\n'
+      + `The Veteran is enrolled in the Home Telehealth Program for: ${p ? DISEASE[p.prog] : ''}\n`
+      + `Number of Days of data for the month: ${days}\n`
+      + `Month Monitored: ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
   }
   const save = T => store.setItem(KEY, JSON.stringify(T));
   // Due date category as on the real Work List: -1 overdue, 0 due today, 1 due in the next 7 days, 2 due in the next 14 days, 3 later
@@ -58,7 +81,7 @@
   function complete(ids) {
     const T = load(); let n = 0;
     ids.forEach(id => { const t = T.find(x => x.id === id); if (!t || t.status !== 'Not Completed') return; t.status = 'Completed'; t.done = TODAY; n++;
-      const nx = nextDue(t); if (nx) T.push({ ...t, id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), due: nx, status: 'Not Completed', done: undefined }); });
+      const nx = nextDue(t); if (nx) T.push({ ...t, id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), due: nx, status: 'Not Completed', done: undefined, ...(t.title === DEV16 ? { note: dev16Note(t.pt, nx) } : {}) }); });
     save(T); return n;
   }
 
@@ -70,7 +93,7 @@
   .tkDlg .x { position: absolute; top: 14px; right: 18px; width: 28px; height: 28px; border: 2px solid #004a98; border-radius: 50%; background: none; color: #004a98; cursor: pointer; }
   .tkDlg label.f { display: block; font-weight: 600; margin: 12px 0 3px; } .tkDlg .req { color: #b3261e; }
   .tkDlg select, .tkDlg input[type=text], .tkDlg input[type=date], .tkDlg textarea { font: inherit; font-size: 14px; border: 1px solid #a9a9a9; padding: 3px 6px; border-radius: 2px; }
-  .tkDlg textarea { width: 100%; height: 70px; box-sizing: border-box; resize: vertical; }
+  .tkDlg textarea { width: 100%; height: 130px; box-sizing: border-box; resize: vertical; }
   .tkDlg .tabs { display: flex; gap: 2px; margin-top: 14px; border-bottom: 2px solid #004a98; }
   .tkDlg .tabs span { padding: 5px 14px; cursor: pointer; background: #e6eef8; color: #004a98; font-weight: 600; border-radius: 3px 3px 0 0; }
   .tkDlg .tabs span.on { background: #004a98; color: #fff; }

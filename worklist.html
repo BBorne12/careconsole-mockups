@@ -558,7 +558,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     const cls = (c <= 0 && anyOverdue ? ' task_redbackground' : c === 1 ? ' task_yellowbackground' : '') + (c === -1 ? ' task_redcolor' : '');
     return `<td class="tasks_col TasksContainer${cls}"><div class="tkRow"><input type="checkbox" data-tksel="${t.id}" ${taskSel.has(t.id) ? 'checked' : ''} aria-label="Select task ${esc(t.title)}">`
       + `<a data-tkmove="${p.id}|-1" aria-label="Previous task" class="mv">&#9664;</a>`
-      + `<span class="tkName"><a data-tkopen="${t.id}" data-tkpt="${p.id}">${esc(t.title)}</a>${t.note ? `<a class="tkNote" data-tip="${esc(t.note)}">*</a>` : ''}</span>`
+      + `<span class="tkName"><a data-tkopen="${t.id}" data-tkpt="${p.id}">${esc(t.title)}</a>${t.note ? `<a class="tkNote" data-tip="${esc(t.note).replace(/\n/g, '<br>')}">*</a>` : ''}</span>`
       + `<span class="DueDate">${CCTasks.mdy(t.due)}</span><a data-tkmove="${p.id}|1" aria-label="Next task" class="mv">&#9654;</a>${list.length > 1 ? `<span class="tkOf">${k + 1}/${list.length}</span>` : ''}</div></td>`;
   }
   const setJson = (k, v) => store.setItem(k, JSON.stringify(v));
