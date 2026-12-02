@@ -459,7 +459,7 @@
     <div class="app" data-open="browser" data-url="healthbuddy.html"><div class="appIco" style="background:#1d5fae;font-size:11px">HB</div>Health Buddy Desktop</div>
     <div class="app" data-open="browser" data-url="enet.html"><div class="appIco" style="background:#108c8c;font-size:9px">ENET</div>ENET</div>
   </div>
-  <div class="user" style="display:flex;justify-content:space-between;align-items:center"><span>&#128100; Borne, Ben (VHA Care Coordinator)</span><span id="btnLock" style="cursor:pointer;padding:4px 8px;border-radius:4px" title="Lock">&#128274; Lock</span></div>
+  <div class="user" style="display:flex;justify-content:space-between;align-items:center"><span>&#128100; Borne, Ben (VHA Care Coordinator)</span><span><span id="btnReset" style="cursor:pointer;padding:4px 8px;border-radius:4px" title="Reset the mockups' saved data">&#8634; Reset Demo Data</span><span id="btnLock" style="cursor:pointer;padding:4px 8px;border-radius:4px" title="Lock">&#128274; Lock</span></span></div>
 </div>
 <div class="taskbar">
   <button class="tbBtn" id="tbStart"><span class="ico-start"><i></i><i></i><i></i><i></i></span><span class="tbTip">Start</span></button>
@@ -1195,6 +1195,61 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   }
   $('btnLock').onclick = e => { e.stopPropagation(); relock(); };
   if (sess.getItem('ccUnlocked') === '1') unlock();
+})();
+</script>
+<!-- Reset Demo Data (Start menu): clears what the mockups saved in this browser so they reseed from their starting data -->
+<style>
+  #btnReset:hover, #btnLock:hover { background: rgba(255,255,255,.08); }
+  .rsOv { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 2147483000; display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', Arial, sans-serif; }
+  .rsDlg { background: #fff; color: #222; width: 440px; max-width: calc(100% - 24px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.45); padding: 20px 24px; font-size: 13px; }
+  .rsDlg h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .rsDlg p { margin: 0 0 12px; color: #555; }
+  .rsDlg label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+  .rsDlg label small { display: block; color: #777; }
+  .rsDlg label.all { border-bottom: 1px solid #ddd; margin-bottom: 4px; padding-bottom: 8px; font-weight: 600; }
+  .rsDlg .ft { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .rsDlg button { font: inherit; padding: 6px 16px; border-radius: 4px; border: 1px solid #999; background: #f3f3f3; cursor: pointer; }
+  .rsDlg button.go { background: #c42b1c; border-color: #c42b1c; color: #fff; } .rsDlg button.go:disabled { opacity: .45; cursor: default; }
+</style>
+<script>
+(function () {
+  'use strict';
+  // Each group: [label, description, test(key)]. The PIN unlock (ccUnlocked) is never cleared.
+  const TASKS = ['ccTasks', 'ccTaskSeed16', 'ccTaskSeed16b'];
+  const GROUPS = [
+    ['CareConsole tasks', 'Completed, edited and new tasks; Miles Carter\'s 16 Device Reported Sessions task comes back', k => TASKS.includes(k)],
+    ['CareConsole notes, reviews and settings', 'Care notes, vital reviews, thresholds, devices, messages, statuses, selected patient', k => /^cc/.test(k) && !TASKS.includes(k) && k !== 'ccUnlocked'],
+    ['CPRS, VistA and PowerChart notes', 'Notes signed or copied into CPRS, VistA data, PowerChart notes', k => /^(cprs|vista|pc)[A-Z]/.test(k)],
+    ['OmniVisor Faux', 'Follow-ups, contacts, statuses, settings', k => /^ov[A-Z]/.test(k)],
+    ['Health Buddy Desktop', 'Patients, enrollments, pauses, notes, messages, setup values', k => /^hb[A-Z]/.test(k)],
+    ['ENET', 'Alerts, limits, advice, questions, patients', k => /^en[A-Z]/.test(k)],
+    ['ROES', 'Orders and patient records', k => /^roes[A-Z]/.test(k)],
+  ];
+  const keysOf = st => { const out = []; try { for (let i = 0; i < st.length; i++) out.push(st.key(i)); } catch { } return out; };
+  function open() {
+    document.getElementById('startMenu').classList.remove('open');
+    const ov = document.createElement('div'); ov.className = 'rsOv';
+    ov.innerHTML = `<div class="rsDlg" role="dialog" aria-labelledby="rsH"><h3 id="rsH">Reset Demo Data</h3>
+      <p>Your changes are saved only in this browser. Pick what to put back to the starting data.</p>
+      <label class="all"><input type="checkbox" id="rsAll"> Everything</label>
+      ${GROUPS.map((g, i) => `<label><input type="checkbox" data-g="${i}"><span>${g[0]}<small>${g[1]}</small></span></label>`).join('')}
+      <div class="ft"><button id="rsCancel">Cancel</button><button class="go" id="rsGo" disabled>Reset</button></div></div>`;
+    document.body.appendChild(ov);
+    const boxes = [...ov.querySelectorAll('[data-g]')], all = ov.querySelector('#rsAll'), go = ov.querySelector('#rsGo');
+    const sync = () => { const n = boxes.filter(b => b.checked).length; all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; go.disabled = !n; };
+    all.onchange = () => { boxes.forEach(b => b.checked = all.checked); sync(); };
+    boxes.forEach(b => b.onchange = sync);
+    const close = () => ov.remove();
+    ov.querySelector('#rsCancel').onclick = close;
+    ov.onclick = e => { if (e.target === ov) close(); };
+    go.onclick = () => {
+      const tests = boxes.filter(b => b.checked).map(b => GROUPS[b.dataset.g][2]);
+      const hit = k => k !== 'ccUnlocked' && tests.some(t => t(k));
+      [localStorage, sessionStorage].forEach(st => keysOf(st).filter(hit).forEach(k => { try { st.removeItem(k); } catch { } }));
+      location.reload();   // the desktop and its windows reload with fresh data; the PIN stays unlocked
+    };
+  }
+  document.getElementById('btnReset').onclick = e => { e.stopPropagation(); open(); };
 })();
 </script>
 <!-- Optional extra apps (Omnivisor Faux). A missing file is ignored. -->
