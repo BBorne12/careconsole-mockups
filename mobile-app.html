@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+// Opens only after the VA desktop has been unlocked with the PIN in this browser tab
+(function () { var ok = false; try { ok = sessionStorage.getItem('ccUnlocked') === '1'; } catch (e) { }
+  if (!ok) { document.documentElement.style.display = 'none'; if (window.top === window) location.replace('va-desktop.html'); } })();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyCare Virtual – UI Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ Playground chrome (not part of the app) ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #0b3f7a;
+  background-image: radial-gradient(circle at 20% 20%, #1460b0 0, #07529e 40%, #063e78 100%);
+  display: flex; color: #1c2430;
+}
+#stage { flex: 1; display: flex; align-items: safe center; justify-content: safe center; gap: 28px; overflow: auto; padding: 24px; min-width: 0; }
+#panel { width: 340px; flex-shrink: 0; background: #f6f8fb; height: 100vh; overflow-y: auto; border-left: 1px solid #d5dce5; font-size: 13px; }
+#panel header { position: sticky; top: 0; background: #fff; padding: 14px 16px; border-bottom: 1px solid #e3e8ef; z-index: 2; }
+#panel header h1 { margin: 0; font-size: 15px; }
+#panel header p { margin: 4px 0 0; color: #66717f; font-size: 12px; }
+.sec { border-bottom: 1px solid #e3e8ef; }
+.sec > summary { cursor: pointer; padding: 11px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
+.sec > summary::after { content: "▸"; color: #8a94a3; transition: transform .15s; }
+.sec[open] > summary::after { transform: rotate(90deg); }
+.sec .body { padding: 2px 16px 14px; display: grid; gap: 9px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.row label { color: #3b4655; }
+.row input[type=color] { width: 38px; height: 26px; border: 1px solid #c9d1dc; border-radius: 6px; padding: 1px; background: #fff; cursor: pointer; }
+.row input[type=range] { width: 140px; }
+.row select, .row input[type=text] { width: 160px; padding: 5px 6px; border: 1px solid #c9d1dc; border-radius: 6px; font: inherit; background: #fff; }
+.row .val { width: 34px; text-align: right; color: #66717f; font-variant-numeric: tabular-nums; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btns button, .pbtn { border: 1px solid #c9d1dc; background: #fff; border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+.btns button:hover, .pbtn:hover { border-color: #07529e; color: #07529e; }
+.btns button.on { background: #07529e; color: #fff; border-color: #07529e; }
+.hint { color: #7a8594; font-size: 11.5px; line-height: 1.4; }
+.contrast { font-size: 12px; display: grid; gap: 4px; }
+.contrast span.ok { color: #0a7a3d; font-weight: 600; } .contrast span.bad { color: #c0172d; font-weight: 600; }
+/* control panel beside the phone: server config + jump-to */
+#ctrl { width: 340px; flex-shrink: 0; align-self: center; max-height: calc(100vh - 48px); overflow-y: auto; background: #f6f8fb; border-radius: 14px; font-size: 12.5px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+#ctrl header { position: sticky; top: 0; z-index: 2; background: #fff; padding: 12px 14px; border-bottom: 1px solid #e3e8ef; border-radius: 14px 14px 0 0; }
+#ctrl header h2 { margin: 0; font-size: 14px; }
+#ctrl header p { margin: 3px 0 0; color: #66717f; font-size: 11.5px; }
+#ctrl .cs { padding: 10px 14px 12px; border-bottom: 1px solid #e3e8ef; }
+#ctrl .cs > h3 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #66717f; }
+#ctrl .grp { margin-bottom: 8px; }
+#ctrl .grp > span { display: block; font-weight: 600; color: #3b4655; margin-bottom: 4px; }
+#ctrl .jumps { display: flex; flex-wrap: wrap; gap: 4px; }
+#ctrl .jumps button, #ctrl .pbtn { border: 1px solid #c9d1dc; background: #fff; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
+#ctrl .jumps button:hover, #ctrl .pbtn:hover { border-color: #07529e; color: #07529e; }
+#ctrl .pbtn { white-space: nowrap; }
+#ctrl .pbtn:disabled { opacity: .45; cursor: not-allowed; }
+#ctrl .jumps button.on { background: #07529e; border-color: #07529e; color: #fff; }
+#ctrl table { width: 100%; border-collapse: collapse; }
+#ctrl th { font-size: 10.5px; font-weight: 600; color: #66717f; text-align: center; padding: 0 2px 6px; line-height: 1.2; }
+#ctrl th:first-child, #ctrl td:first-child { text-align: left; }
+#ctrl td { padding: 4px 2px; border-top: 1px solid #e8edf3; text-align: center; color: #3b4655; }
+#ctrl td select { font: inherit; font-size: 11.5px; padding: 3px 2px; border: 1px solid #c9d1dc; border-radius: 5px; background: #fff; width: 130px; }
+#ctrl td select:disabled { color: #66717f; background: #eef1f5; }
+#ctrl .row { margin-bottom: 6px; }
+#ctrl .seg2 { display: flex; border: 1px solid #c9d1dc; border-radius: 6px; overflow: hidden; }
+#ctrl .seg2 button { border: none; background: #fff; padding: 4px 8px; font: inherit; cursor: pointer; }
+#ctrl .seg2 button + button { border-left: 1px solid #c9d1dc; }
+#ctrl .seg2 button.on { background: #07529e; color: #fff; }
+#ctrl .treads { display: grid; gap: 4px; }
+#ctrl .tread { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 2px 8px; padding: 4px 0; border-top: 1px solid #e8edf3; }
+#ctrl .sendbtn { padding: 3px 8px; font-size: 11.5px; }
+#ctrl .sendbtn:disabled { opacity: .45; cursor: not-allowed; }
+#ctrl .sendbtn.ready { background: #0a7a3d; border-color: #0a7a3d; color: #fff; }
+#ctrl .sendbtn.fail.ready { background: #c0172d; border-color: #c0172d; color: #fff; }
+#ctrl .sendbtn[hidden] { display: none; }
+#ctrl .tread[hidden], #ctrl .pairchk[hidden] { display: none; }
+#ctrl .pairchk { display: flex; align-items: center; gap: 3px; color: #3b4655; white-space: nowrap; }
+#ctrl .pairnote { grid-column: 1 / -1; color: #7a8594; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+textarea#themeJson { width: 100%; height: 90px; font: 11px ui-monospace, monospace; border: 1px solid #c9d1dc; border-radius: 6px; }
+
+#refWrap { display: none; flex-direction: column; align-items: center; gap: 8px; color: #fff; font-size: 12px; }
+#refWrap.show { display: flex; }
+#refWrap img { height: 760px; max-height: calc(100vh - 80px); border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+
+.device { position: relative; background: #121417; border-radius: 46px; padding: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 0 0 2px #2a2e34; transform-origin: center; flex-shrink: 0; }
+.device.tablet { border-radius: 30px; padding: 22px; }
+.device.noframe { background: none; padding: 0; box-shadow: 0 20px 60px rgba(0,0,0,.4); border-radius: 0; }
+.device.noframe .phone { border-radius: 0; }
+
+/* ============ The app ============ */
+.phone {
+  --primary: #1b2a6b; --accent: #006285; --bg: #ffffff; --surface: #ffffff; --text: #111418; --muted: #4f5966;
+  --border: #8a939d; --nav-bg: #ffffff; --nav-active: #c7dde6; --banner: #e6eef3; --danger: #db002a;
+  --header-bg: #ffffff; --header-fg: #006285;
+  --v-bp: #ab5d00; --v-weight: #006eb0; --v-glucose: #7a6e00; --v-spo2: #7b2fa3; --v-temp: #c2185b; --v-spiro: #00806a; --v-steps: #3f51b5; --v-pain: #6d4c41;
+  --font: "Poppins", system-ui, sans-serif; --fs: 15px; --radius: 10px; --input-radius: 14px; --gap: 12px;
+  --card-border: 1px; --shadow: 0 1px 2px rgba(0,0,0,.08); --title-weight: 700;
+  width: 380px; height: 800px; border-radius: 36px; overflow: hidden; position: relative;
+  background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs);
+  display: flex; flex-direction: column;
+}
+.tablet .phone { width: 680px; height: 940px; border-radius: 10px; }
+/* Android 3-button system navigation (part of the phone, not the app) */
+.sysnav { height: 44px; flex-shrink: 0; display: flex; justify-content: space-around; align-items: center; background: var(--nav-bg); color: #3c4043; padding: 0 40px 4px; position: relative; z-index: 60; }
+.phone.dark .sysnav { color: #e3e3e3; }
+.sysnav button { width: 56px; height: 36px; border: none; background: none; color: inherit; border-radius: 18px; display: grid; place-items: center; }
+.sysnav button:active { background: rgba(127,127,127,.18); }
+.sysnav svg { width: 20px; height: 20px; }
+.launcher { position: absolute; top: 30px; left: 0; right: 0; bottom: 44px; z-index: 55; color: #fff; font-family: system-ui, sans-serif; }
+.launcher[hidden] { display: none !important; } /* must beat .launcher.home / .recents display rules */
+/* iOS: home indicator instead of buttons, Dynamic Island in the status bar */
+.homebar { display: none; height: 22px; flex-shrink: 0; background: var(--nav-bg); position: relative; z-index: 60; }
+.homebar button { width: 100%; height: 100%; border: none; background: none; display: grid; place-items: center; padding: 0; }
+.homebar span { width: 134px; height: 5px; border-radius: 3px; background: #111; }
+.phone.dark .homebar span, .phone.ios:has(.launcher:not([hidden])) .homebar span { background: #fff; }
+.phone.ios .sysnav, .phone:not(.ios) .island { display: none; }
+.phone.ios .homebar { display: block; }
+.phone.ios .launcher { bottom: 22px; }
+.phone.ios:has(.launcher:not([hidden])) .homebar { background: transparent; position: absolute; left: 0; right: 0; bottom: 0; }
+.phone.ios:has(.launcher:not([hidden])) .launcher { bottom: 0; }
+.status { position: relative; }
+.island { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 92px; height: 22px; border-radius: 12px; background: #000; }
+.launcher.home.ios-home { background: linear-gradient(160deg, #f6a96b, #c85f9c 45%, #4a3a9a); justify-content: flex-start; gap: 0; padding: 26px 18px 14px; }
+.launcher.ios-home .apps { gap: 22px 10px; }
+.launcher.ios-home .app i { border-radius: 14px; }
+.launcher .dock { margin-top: auto; background: rgba(255,255,255,.28); border-radius: 26px; padding: 12px 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.launcher .dock .app span { display: none; }
+.launcher.recents.ios-recents { background: rgba(30,30,36,.7); backdrop-filter: blur(10px); }
+.swipe-hint { position: absolute; left: 0; top: 30px; bottom: 22px; width: 18px; z-index: 50; cursor: e-resize; }
+.phone:not(.ios) .swipe-hint { display: none; }
+.launcher.home { background: radial-gradient(circle at 30% 20%, #4a6fd1, #1d2f6f 60%, #0d1640); display: flex; flex-direction: column; justify-content: space-between; padding: 40px 22px 24px; }
+.launcher .clock { font-size: 48px; font-weight: 300; text-align: center; } .launcher .date { text-align: center; opacity: .85; font-size: 14px; }
+.launcher .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; }
+.launcher .app { border: none; background: none; color: #fff; display: grid; justify-items: center; gap: 6px; font-size: 11px; padding: 0; }
+.launcher .app i { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; }
+.launcher.recents { background: rgba(20,22,28,.92); display: grid; place-items: center; }
+.launcher .card { width: 64%; border: none; padding: 0; background: none; color: #fff; display: grid; gap: 8px; justify-items: start; }
+.launcher .card .shot { width: 100%; aspect-ratio: 9 / 16; border-radius: 16px; background: var(--bg); display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.launcher .card .shot img { width: 70%; }
+.phone * { font-family: inherit; }
+.phone button { cursor: pointer; font: inherit; }
+.status { height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 12px; font-weight: 600; background: var(--header-bg); color: var(--header-fg-status, #222); }
+.phone.dark .status, .phone.header-primary .status { color: var(--header-fg); }
+.status svg { width: 14px; height: 14px; }
+.screen { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; scrollbar-width: thin; }
+.screen.editing { outline: 2px dashed #f39c12; outline-offset: -2px; }
+
+/* top bars */
+.appbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 10px; background: var(--header-bg); color: var(--header-fg); position: sticky; top: 0; z-index: 3; }
+.appbar .icons { display: flex; gap: 14px; align-items: center; }
+.iconbtn { background: none; border: none; padding: 4px; color: var(--header-fg); position: relative; display: grid; place-items: center; border-radius: 50%; }
+.iconbtn svg { width: 26px; height: 26px; }
+.iconbtn .badge { position: absolute; top: -4px; right: -6px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--header-bg); }
+.titlebar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--header-bg); color: var(--header-fg); font-weight: 700; font-size: 1.05em; position: sticky; top: 0; z-index: 3; border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent); }
+.titlebar .iconbtn svg { width: 22px; height: 22px; }
+
+/* logo */
+.logo { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: .95; color: var(--primary); font-weight: 800; letter-spacing: -.3px; }
+.phone.dark .logo, .phone.header-primary .appbar .logo { color: var(--header-fg); }
+.logo .l1 { display: flex; align-items: flex-end; font-size: 1.15em; }
+.logo .l1 svg { width: 16px; height: 16px; color: #009ac4; margin-left: 1px; margin-bottom: 4px; }
+.logo .l2 { font-size: 1.15em; }
+.logo .l3 { font-size: .5em; font-weight: 500; letter-spacing: 1.4px; color: var(--muted); margin-top: 1px; }
+.logo.big { font-size: 1.5em; align-items: center; }
+.logo-img { height: 26px; width: auto; display: block; }
+.logo-img.big { height: 38px; margin: 10px auto 0; max-width: 90%; }
+.phone.dark .logo-img, .phone.header-primary .appbar .logo-img { filter: invert(1) hue-rotate(180deg); }
+
+.pad { padding: 14px 16px 20px; }
+h2.greet { font-size: 1.05em; margin: 4px 0 4px; font-weight: 700; }
+.sub { color: var(--muted); font-size: .9em; margin: 0 0 12px; }
+
+/* vital cards */
+.cards { display: grid; gap: var(--gap); }
+.phone.home-grid .cards, .tablet .phone .cards { grid-template-columns: 1fr 1fr; }
+.card { background: var(--surface); border: var(--card-border) solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); text-align: left; color: inherit; width: 100%; display: block; position: relative; }
+.card-tinted .card.vital { background: color-mix(in srgb, var(--vc) 9%, var(--surface)); border-color: color-mix(in srgb, var(--vc) 35%, transparent); }
+.card-accent .card.vital { border-left: 6px solid var(--vc); }
+.card-elevated .card { border-color: transparent; box-shadow: 0 4px 14px rgba(10,30,60,.12); }
+.card.vital .top { display: flex; justify-content: space-between; align-items: flex-start; }
+.card.vital .name { color: var(--vc); font-weight: var(--title-weight); font-size: 1.15em; }
+.card.vital .vicon { width: 26px; height: 26px; color: var(--vc); flex-shrink: 0; }
+.card.vital .date { color: var(--muted); font-size: .85em; margin-top: 6px; }
+.card.vital .value { font-size: 1.25em; font-weight: 700; margin-top: 6px; letter-spacing: .3px; }
+.card.vital .unit { color: var(--muted); font-size: max(13px, .82em); margin-top: 2px; }
+.card.vital .status-pill { position: absolute; right: 12px; bottom: 12px; font-size: max(12px, .72em); font-weight: 700; padding: 3px 8px; border-radius: 20px; background: color-mix(in srgb, var(--vc) 14%, transparent); color: color-mix(in srgb, var(--vc) 82%, #000); }
+.phone:not(.show-status) .status-pill { display: none; }
+.sbar { padding: 10px 16px 12px; background: var(--banner); }
+.sbar-t { display: flex; justify-content: space-between; font-size: .8em; margin-bottom: 7px; }
+.sbar-t span { color: var(--muted); font-weight: 600; }
+.sbar-segs { display: flex; gap: 4px; }
+.sbar-segs i { flex: 1; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.sbar-segs i.done { background: var(--sc); opacity: .55; }
+.sbar-segs i.on { background: var(--sc); }
+.session-tag { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 4px; font-size: max(13px, .72em); font-weight: 700; padding: 4px 9px; border-radius: 20px; }
+.session-tag svg { width: 12px; height: 12px; }
+.session-tag.locked { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.card.vital.locked { background: color-mix(in srgb, var(--muted) 7%, var(--surface)); border-style: dashed; box-shadow: none; }
+.card.vital.locked .name, .card.vital.locked .vicon { color: color-mix(in srgb, var(--vc) 35%, var(--muted)); }
+.card.vital.locked .value { color: var(--muted); }
+
+/* bottom nav */
+.nav { flex-shrink: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--nav-bg); border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); padding-bottom: 2px; }
+.nav button { background: none; border: none; padding: 8px 2px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--primary); font-size: max(13px, .74em); font-weight: 600; position: relative; }
+.nav button svg { width: 22px; height: 22px; }
+.nav-bg .nav button.active { background: var(--nav-active); }
+.nav-pill .nav button.active svg { background: var(--nav-active); border-radius: 14px; padding: 2px 14px; width: 54px; box-sizing: content-box; height: 22px; margin: 0 -14px; }
+.nav-underline .nav button.active::after { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.nav-underline .nav button.active { color: var(--accent); }
+.nav-nolabels .nav button span { display: none; }
+.nav-nolabels .nav button { padding: 12px 2px; }
+.nav button:not(.active) { opacity: .82; }
+.hidden { display: none !important; }
+
+/* login */
+.login { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 26px 22px 18px; text-align: center; }
+.login h1 { font-weight: 500; font-size: 1.6em; margin: 12px 0 18px; }
+.pinbox { width: 100%; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 4%, var(--surface)); border-radius: var(--radius); padding: 18px 14px; box-shadow: var(--shadow); }
+.pinbox .t { font-weight: 600; margin-bottom: 14px; }
+.pins { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
+.pins input { width: 34px; height: 40px; border: none; border-bottom: 2px solid var(--muted); background: transparent; text-align: center; font-size: 1.3em; color: var(--text); outline: none; -webkit-text-security: disc; }
+.pins input:focus { border-color: var(--accent); }
+.link { background: none; border: none; color: var(--primary); font-weight: 700; font-size: .8em; letter-spacing: .4px; text-transform: uppercase; padding: 4px; }
+.phone.dark .link { color: var(--accent); }
+.or { margin: 18px 0 10px; color: var(--muted); }
+.small { font-size: max(12px, .82em); color: var(--muted); }
+.login .foot { margin-top: auto; padding-top: 24px; display: grid; gap: 6px; justify-items: center; }
+.coglogo { display: block; height: 22px; width: auto; margin: 0 auto 4px; }
+.phone.dark .coglogo { background: #fff; padding: 5px 8px; border-radius: 6px; box-sizing: content-box; }
+.powered { font-size: max(12px, .65em); color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.powered b { color: var(--primary); font-size: 1.3em; letter-spacing: -.3px; }
+.bio { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 30px; padding: 8px 16px; font-size: .85em; }
+.bio svg { width: 20px; height: 20px; color: var(--accent); }
+.login .fp { margin: 6px auto 10px; }
+.lm-seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.lm-seg button { border: none; background: var(--surface); color: var(--muted); font: inherit; font-size: max(13px, .78em); font-weight: 600; padding: 6px 9px; }
+.lm-seg button.on { background: var(--primary); color: #fff; }
+.sheet-pins { justify-content: center; margin: 14px 0 8px; }
+
+/* forms */
+.banner { background: var(--banner); padding: 10px 16px; font-size: .88em; }
+/* stepper: completed = check, current = filled with ring, upcoming = outlined */
+.stepper { display: flex; align-items: center; padding: 18px 24px 8px; }
+.stepper .dot { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--stepper); color: var(--stepper); display: grid; place-items: center; font-weight: 700; font-size: .9em; flex-shrink: 0; background: var(--surface); }
+.stepper .dot svg { width: 15px; height: 15px; }
+.stepper .dot.done { background: var(--stepper); color: #fff; }
+.stepper .dot.on { background: var(--stepper); color: #fff; box-shadow: 0 0 0 6px color-mix(in srgb, var(--stepper) 24%, transparent); }
+.stepper .line { flex: 1; height: 2px; background: var(--stepper); }
+
+/* registration screens */
+.reg { min-height: 100%; display: flex; flex-direction: column; }
+.reg .grow { flex: 1; }
+.reg .actions { padding: 12px 16px 18px; display: grid; gap: 10px; justify-items: center; }
+.btn.pill { border-radius: 999px; padding: 13px 20px; font-size: .9em; }
+.btn.block { width: 100%; }
+.segtoggle { display: flex; border: 1.5px solid var(--primary); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+.segtoggle button { flex: 1; border: none; background: var(--surface); color: var(--primary); padding: 10px 6px; font-weight: 700; font-size: max(13px, .78em); letter-spacing: .5px; text-transform: uppercase; }
+.segtoggle button.on { background: var(--primary); color: #fff; }
+.legal { color: var(--primary); line-height: 1.5; font-size: .92em; }
+.phone.dark .legal { color: var(--text); }
+.legal-h { font-size: 1.6em; margin: 0 0 12px; }
+.legal-ph { color: var(--muted); font-style: italic; font-size: .9em; }
+.agree { display: flex; gap: 12px; align-items: flex-start; font-size: .85em; line-height: 1.4; cursor: pointer; text-align: left; width: 100%; padding-top: 4px; }
+.cb { width: 22px; height: 22px; border: 2px solid var(--primary); border-radius: 5px; flex-shrink: 0; display: grid; place-items: center; color: #fff; }
+.cb.on { background: var(--primary); } .cb svg { width: 14px; height: 14px; }
+.hero-ic { width: 120px; height: 120px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); display: grid; place-items: center; margin: 26px auto 20px; color: var(--primary); }
+.hero-ic svg { width: 54px; height: 54px; }
+.reg-h1 { color: var(--primary); font-size: 1.65em; line-height: 1.2; margin: 0 0 10px; font-weight: 800; }
+.phone.dark .reg-h1 { color: var(--accent); }
+.preview { display: grid; gap: 14px; text-align: left; font-size: .9em; line-height: 1.4; margin: 0 6px; }
+.preview div { display: flex; gap: 14px; align-items: flex-start; }
+.preview svg { width: 24px; height: 24px; color: var(--primary); flex-shrink: 0; margin-top: 1px; }
+.reg-lead { font-size: .98em; line-height: 1.5; margin: 6px 0 16px; }
+.reg-h2 { font-weight: 500; font-size: 1.35em; margin: 14px 0 8px; }
+.choice { width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; border: 1.5px solid var(--primary); border-radius: 16px; background: var(--surface); color: var(--text); padding: 14px 16px; margin-bottom: 12px; }
+.choice.big { padding: 20px 16px; }
+.choice .cic { width: 46px; height: 46px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+.choice .cic svg { width: 22px; height: 22px; }
+.choice .ct { flex: 1; display: grid; gap: 2px; } .choice .ct b { font-size: 1.05em; } .choice .ct b.accent { color: var(--primary); font-size: 1.15em; }
+.phone.dark .choice .ct b.accent { color: var(--accent); }
+.choice .radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--primary); flex-shrink: 0; display: grid; place-items: center; }
+.choice.sel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.choice.sel .radio { background: var(--primary); } .choice.sel .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.otp { display: flex; gap: 10px; justify-content: center; margin: 26px 0 8px; }
+.otp input { width: 34px; height: 44px; border: none; border-bottom: 3px solid var(--muted); background: transparent; text-align: center; font-size: 1.5em; font-weight: 700; color: var(--text); outline: none; border-radius: 0; }
+.otp input:focus { border-color: var(--primary); }
+.otp.masked input { -webkit-text-security: disc; }
+.otp-err { color: var(--danger); font-size: .85em; text-align: center; margin: 8px 0 0; font-weight: 600; }
+.autofill { display: flex; align-items: center; gap: 10px; margin: 14px auto 0; border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); color: var(--text); border-radius: 12px; padding: 9px 14px; font-size: .85em; }
+.autofill svg { width: 18px; height: 18px; color: var(--primary); } .autofill em { font-style: normal; color: var(--primary); font-weight: 700; font-size: .85em; margin-left: 6px; }
+.hint-chip { display: inline-block; font-size: max(12px, .72em); color: #8a5a00; background: #fff3d6; border: 1px dashed #e0b44c; padding: 5px 10px; border-radius: 8px; margin-top: 6px; }
+.sms { position: absolute; top: 34px; left: 10px; right: 10px; z-index: 58; display: flex; gap: 10px; background: rgba(248,249,251,.97); color: #1b1f24; border-radius: 18px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: .8em; line-height: 1.35; transform: translateY(-160%); transition: transform .35s cubic-bezier(.2,.9,.3,1.2); cursor: pointer; font-family: system-ui, sans-serif; }
+.sms.show { transform: none; }
+.sms-ic { width: 34px; height: 34px; border-radius: 9px; background: #2fb457; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
+.sms-ic svg { width: 20px; height: 20px; }
+.sms-b { flex: 1; } .sms-h { display: flex; justify-content: space-between; color: #5c6570; font-size: .9em; } .sms-from { font-weight: 700; margin: 1px 0; }
+.sms-act { color: #1a66d2; font-weight: 600; margin-top: 5px; }
+.sms.push { cursor: pointer; } .sms.push .sms-ic { background: var(--primary); }
+.devrow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent); }
+.devrow .vicon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--vc); background: color-mix(in srgb, var(--vc) 12%, var(--surface)); flex-shrink: 0; }
+.devrow .vicon svg { width: 20px; height: 20px; }
+.devrow .dm { flex: 1; min-width: 0; } .devrow .dm small { display: block; color: var(--muted); font-size: max(13px, .78em); }
+.devrow .dstat { font-weight: 600; margin-top: 2px; font-size: 13px; } .devrow .dstat.ok { color: #1a7a43; } .devrow .dstat.no { color: var(--danger); }
+.devbtn { border: none; background: var(--primary); color: #fff; border-radius: 8px; padding: 7px 14px; font: inherit; font-size: .8em; font-weight: 600; }
+.devbtn.ghost { background: transparent; color: var(--danger); border: 1px solid currentColor; }
+.devbtn:disabled { opacity: .5; }
+.sheet-back { place-items: end stretch; padding: 0; }
+.sheet { background: var(--surface); color: var(--text); border-radius: 22px 22px 0 0; padding: 24px 20px 28px; text-align: center; animation: sheetin .25s ease-out; }
+@keyframes sheetin { from { transform: translateY(100%); } }
+.sheet h3 { margin: 0 0 6px; }
+.fp { width: 84px; height: 84px; border-radius: 50%; border: none; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary); display: grid; place-items: center; margin: 18px auto 10px; transition: background .2s; }
+.fp svg { width: 44px; height: 44px; } .fp.ok { background: #1e9e55; color: #fff; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: .85em; font-weight: 500; }
+.req { color: var(--danger); }
+.field input, .field select { border: 1px solid var(--border); border-radius: var(--input-radius); padding: 10px 14px; font-size: 1em; background: var(--surface); color: var(--text); outline: none; width: 100%; }
+.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.btn { border: none; border-radius: var(--input-radius); padding: 11px 26px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; font-size: .82em; background: var(--primary); color: #fff; }
+.btn.block { width: 100%; }
+.btn.ghost { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+.phone.dark .btn.ghost { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); color: color-mix(in srgb, var(--primary) 55%, var(--bg)); cursor: not-allowed; }
+.center { text-align: center; }
+.req-note { font-size: .82em; margin: 10px 0 12px; }
+
+/* survey */
+.progress { display: flex; align-items: center; gap: 10px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: 6px; padding: 9px 12px; font-size: .8em; font-weight: 700; margin-bottom: 14px; }
+.progress .bar { flex: 1; height: 4px; background: color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 3px; overflow: hidden; }
+.progress .bar i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.q { font-size: 1.08em; line-height: 1.45; margin: 0 0 14px; }
+.opt { display: flex; align-items: center; gap: 10px; padding: 8px 2px; font-size: .9em; cursor: pointer; }
+.opt .r { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.opt.sel .r::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.opt.sel { font-weight: 600; }
+.survey-foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; padding: 14px 16px; background: var(--bg); }
+.survey-foot .btn { border-radius: 20px; padding: 9px 18px; }
+
+/* messages */
+.emerg { color: var(--danger); font-weight: 700; font-size: max(15px, 1em); padding: 9px 14px; border-bottom: 1px solid color-mix(in srgb, var(--border) 40%, transparent); display: flex; gap: 6px; align-items: center; background: var(--bg); position: sticky; top: 47px; z-index: 2; }
+.emerg svg { width: 16px; height: 16px; flex-shrink: 0; }
+.chat { padding: 10px 14px 80px; display: flex; flex-direction: column; gap: 12px; }
+.daysep { text-align: center; color: var(--muted); font-size: .8em; margin: 4px 0; }
+.msg { display: flex; gap: 8px; max-width: 82%; }
+.msg .av { width: 30px; height: 30px; border-radius: 50%; background: #2e7d4f; color: #fff; display: grid; place-items: center; font-size: .72em; font-weight: 700; flex-shrink: 0; }
+.msg .b { background: var(--surface); border: 1px solid color-mix(in srgb, var(--border) 45%, transparent); border-radius: 4px 14px 14px 14px; padding: 9px 12px; font-size: .88em; line-height: 1.4; box-shadow: var(--shadow); }
+.msg .who { font-size: .8em; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+.msg .tm { text-align: right; font-size: max(12px, .72em); color: var(--muted); margin-top: 4px; }
+.msg.me { align-self: flex-end; }
+.msg.me .b { background: var(--bubble-me, #f6d6d0); border-color: transparent; border-radius: 14px 4px 14px 14px; color: var(--bubble-me-fg, #222); }
+.composer { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px 12px; background: var(--bg); border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent); }
+.composer input { flex: 1; border: 1px solid var(--border); border-radius: 20px; padding: 9px 14px; font-size: .9em; background: var(--surface); color: var(--text); outline: none; }
+.composer button { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--primary); color: #fff; display: grid; place-items: center; }
+.composer button svg { width: 18px; height: 18px; }
+.thread { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent); background: var(--bg); width: 100%; border-left: none; border-right: none; border-top: none; text-align: left; color: inherit; }
+.thread .av { width: 42px; height: 42px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
+.thread .m { flex: 1; min-width: 0; }
+.thread .n { font-weight: 700; display: flex; justify-content: space-between; }
+.thread .n small { font-weight: 500; color: var(--muted); font-size: max(12px, .75em); }
+.thread .p { color: var(--muted); font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.thread .unread { width: 10px; height: 10px; background: var(--danger); border-radius: 50%; }
+
+/* education */
+.edhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.edhead h3 { margin: 0; font-size: 1.05em; }
+.myvid { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 8px; padding: 9px 12px; background: var(--surface); color: var(--primary); font-weight: 700; font-size: .78em; letter-spacing: .4px; margin-bottom: 12px; }
+.phone.dark .myvid { color: var(--accent); }
+/* Dark mode 508: the dark palette's fills are light, so text/icons on them go dark. */
+.phone.dark :is(.btn:not(.ghost), .lm-seg button.on, .segtoggle button.on, .chip.on, .pain-scale button.on, .profile .av, .iconbtn .badge, .devbtn:not(.ghost), .composer button, .choice .cic, .cb, .listening .pulse, .xfail .xi) { color: #0e151d; }
+.phone.dark .devrow .dstat.ok { color: #4cd38a; }
+.phone.dark :is(.howto h4, .entry-hero b, .listening b, .card.vital .status-pill) { color: color-mix(in srgb, var(--vc) 85%, #fff); }
+.myvid svg { width: 16px; height: 16px; }
+.vid { border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); border-radius: var(--radius); overflow: hidden; margin-bottom: var(--gap); background: var(--surface); box-shadow: var(--shadow); width: 100%; padding: 0; text-align: left; color: inherit; display: block; }
+.vid .thumb { height: 150px; display: grid; place-items: center; position: relative; }
+.vid .thumb .play { width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.55); display: grid; place-items: center; color: #fff; }
+.vid .thumb .play svg { width: 20px; height: 20px; margin-left: 3px; }
+.vid .thumb .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: .7em; padding: 2px 6px; border-radius: 4px; }
+.vid .thumb .em { position: absolute; left: 14px; bottom: 10px; font-size: 2.2em; }
+.vid .info { padding: 10px 12px 12px; }
+.vid .info b { display: block; margin-bottom: 4px; }
+.vid .info p { margin: 0; font-size: .82em; color: var(--muted); line-height: 1.4; }
+.tablet .phone .vids { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.searchbox { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 20px; padding: 8px 12px; margin-bottom: 12px; background: var(--surface); }
+.searchbox input { border: none; outline: none; flex: 1; background: transparent; color: var(--text); font-size: .9em; }
+.searchbox svg { width: 16px; height: 16px; color: var(--muted); }
+.player { background: #000; height: 210px; display: grid; place-items: center; color: #fff; position: relative; }
+.player .play { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+.player .play svg { width: 26px; height: 26px; margin-left: 4px; }
+.player .scrub { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 4px; background: rgba(255,255,255,.3); border-radius: 2px; }
+.player .scrub i { display: block; width: 18%; height: 100%; background: #fff; border-radius: 2px; }
+
+/* readings */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip { border: 1.5px solid var(--vc, var(--border)); color: var(--vc, var(--text)); background: var(--surface); border-radius: 20px; padding: 6px 12px; font-size: .8em; font-weight: 600; white-space: nowrap; }
+.chip.on { background: var(--vc); color: #fff; }
+.seg { display: flex; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; border: none; background: transparent; padding: 7px; border-radius: 8px; font-size: .8em; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.chart svg { width: 100%; height: auto; display: block; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.stat { background: color-mix(in srgb, var(--vc) 8%, var(--surface)); border-radius: 10px; padding: 10px; text-align: center; }
+.stat small { display: block; color: var(--muted); font-size: max(13px, .72em); text-transform: uppercase; letter-spacing: .6px; }
+.stat b { font-size: 1.05em; }
+.stat-table { width: 100%; margin: 12px 0; border-collapse: separate; border-spacing: 0; background: color-mix(in srgb, var(--vc) 8%, var(--surface)); border-radius: 10px; overflow: hidden; text-align: center; }
+.stat-table th, .stat-table td { padding: 8px 6px; }
+.stat-table thead th { color: var(--muted); font-size: max(13px, .72em); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; padding-top: 10px; }
+.stat-table tbody th { text-align: left; padding-left: 12px; font-size: max(13px, .85em); font-weight: 600; color: var(--muted); }
+.stat-table tbody td { font-weight: 700; font-size: 1.05em; }
+.stat-table tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--vc) 15%, transparent); }
+.list-row { display: flex; justify-content: space-between; padding: 11px 2px; border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent); font-size: .88em; }
+.list-row span:first-child { color: var(--muted); }
+.list-row .src { display: block; font-size: max(12px, .8em); margin-top: 2px; }
+.device-sync.done { border-style: solid; }
+.howto { background: color-mix(in srgb, var(--vc) 7%, var(--surface)); border-radius: var(--radius); padding: 12px 14px; margin: 4px 0 12px; font-size: .97em; }
+.howto h4 { margin: 0 0 6px; font-size: 1em; color: color-mix(in srgb, var(--vc) 82%, #000); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.howto h4 small { font-size: max(13px, .78em); font-weight: 600; color: var(--muted); white-space: nowrap; }
+.howto ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; }
+.howto li { line-height: 1.45; }
+.listening { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid color-mix(in srgb, var(--vc) 35%, var(--border)); border-radius: var(--radius); margin: 4px 0 12px; }
+.listening b { display: block; color: color-mix(in srgb, var(--vc) 82%, #000); }
+.xfail { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid color-mix(in srgb, var(--danger) 45%, var(--border)); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); border-radius: var(--radius); margin: 4px 0 12px; }
+.xfail .xi { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--danger); color: #fff; }
+.xfail .xi svg { width: 20px; height: 20px; }
+.xfail b { display: block; color: var(--danger); } .xfail small { color: var(--muted); font-size: .8em; }
+.listening small { color: var(--muted); font-size: .8em; }
+.listening .pulse { position: relative; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--vc); }
+.listening .pulse svg { width: 20px; height: 20px; }
+.listening .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--vc); animation: listen 1.6s ease-out infinite; }
+@keyframes listen { from { transform: scale(1); opacity: .7; } to { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .listening .pulse::after { animation: none; } }
+.pain-scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin: 4px 0 6px; }
+.pain-scale button { aspect-ratio: 1; border: 1.5px solid color-mix(in srgb, var(--vc) 45%, var(--border)); background: var(--surface); color: var(--text); border-radius: 8px; font-weight: 700; font-size: .85em; padding: 0; min-height: 28px; }
+.pain-scale button.on { background: var(--vc); border-color: var(--vc); color: #fff; }
+.pain-ends { display: flex; justify-content: space-between; font-size: max(13px, .75em); color: var(--muted); }
+.legend { display: flex; gap: 14px; font-size: max(13px, .75em); color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+
+/* entry */
+.entry-hero { display: flex; align-items: center; gap: 12px; padding: 18px 16px; background: color-mix(in srgb, var(--vc) 9%, var(--bg)); }
+.entry-hero .vicon { width: 44px; height: 44px; color: var(--vc); }
+.entry-hero b { color: color-mix(in srgb, var(--vc) 82%, #000); font-size: 1.2em; display: block; }
+.big-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+.big-inputs .field input { font-size: 1.5em; text-align: center; font-weight: 700; padding: 12px 6px; }
+.big-inputs .field label { text-align: center; }
+.big-inputs .field input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.ferr { color: var(--danger); font-size: max(13px, .75em); font-weight: 600; text-align: center; margin-top: 4px; line-height: 1.3; }
+.ferr:empty { display: none; }
+.support { font-size: max(1em, var(--fs)); color: var(--muted); text-align: center; margin: 14px 0 0; line-height: 1.45; }
+.support a { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.login-help, .login-help .support { font-size: 1em; }
+.login-help .link { font-size: 1em; }
+.helpcard { border: 1px solid color-mix(in srgb, var(--border) 50%, transparent); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+.helpcard b { display: block; margin-bottom: 4px; } .helpcard p { margin: 0 0 12px; color: var(--muted); font-size: .88em; line-height: 1.45; }
+.rescard { position: relative; padding-left: 62px; }
+.rescard .resic { position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.rescard .resic svg { width: 20px; height: 20px; }
+.rescard .btn { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.extic svg { width: 14px; height: 14px; display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.respair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.respair .btn { padding-left: 10px; padding-right: 10px; }
+.rescard.crisis { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.rescard.crisis .resic { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.crisis-alt { margin: 10px 0 0 !important; font-size: .88em; }
+.crisis-alt a { color: var(--accent); font-weight: 700; }
+a.btn { display: block; text-align: center; text-decoration: none; }
+.device-sync { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--accent); border-radius: var(--radius); margin: 4px 0 16px; font-size: .85em; color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); width: 100%; text-align: left; }
+.device-sync svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+/* settings / notif */
+.setrow { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent); }
+.setrow svg.ic { width: 22px; height: 22px; color: var(--accent); flex-shrink: 0; }
+.setrow .t { flex: 1; } .setrow .t small { display: block; color: var(--muted); font-size: max(13px, .78em); margin-top: 2px; }
+.toggle { width: 44px; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--border) 60%, transparent); position: relative; border: none; flex-shrink: 0; transition: background .2s; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .2s; }
+.toggle.on { background: var(--accent); } .toggle.on::after { left: 21px; }
+.profile { display: flex; align-items: center; gap: 14px; padding: 18px 16px; }
+.profile .av { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 1.3em; }
+.sectitle { padding: 14px 16px 6px; font-size: max(13px, .75em); font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.notif { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid color-mix(in srgb, var(--border) 30%, transparent); }
+.notif.new { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.notif .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.notif .ic svg { width: 18px; height: 18px; }
+.notif p { margin: 0; font-size: .88em; line-height: 1.4; } .notif small { color: var(--muted); font-size: max(12px, .75em); }
+
+/* overlays */
+.modal-back { position: absolute; inset: 0; z-index: 35; background: rgba(8,18,32,.5); display: grid; place-items: center; padding: 24px; animation: fadein .15s; }
+.modal { background: var(--surface); color: var(--text); border-radius: calc(var(--radius) + 6px); padding: 22px 20px 16px; width: 100%; max-width: 320px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: popin .18s ease-out; }
+.modal .micon { width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.modal .micon svg { width: 24px; height: 24px; }
+.modal h3 { margin: 0 0 6px; font-size: 1.1em; }
+.modal p { margin: 0 0 18px; color: var(--muted); font-size: .92em; line-height: 1.45; }
+.modal p.support { font-size: var(--fs); margin-bottom: 18px; }
+.modal .count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); }
+.signout-note { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: var(--banner); color: var(--text); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 14px; font-size: .82em; line-height: 1.4; }
+.signout-note svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: var(--accent); }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes popin { from { transform: scale(.92); opacity: 0; } }
+.toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); background: #222b36; color: #fff; padding: 10px 16px; border-radius: 22px; font-size: .85em; opacity: 0; transition: all .25s; pointer-events: none; z-index: 30; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.call { position: absolute; inset: 0; z-index: 40; background: linear-gradient(160deg, #0d2b55, #06162c); color: #fff; display: flex; flex-direction: column; align-items: center; padding: 70px 20px 50px; text-align: center; }
+.call .av { width: 110px; height: 110px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 2.4em; font-weight: 700; margin: 30px 0 18px; box-shadow: 0 0 0 12px rgba(255,255,255,.06), 0 0 0 26px rgba(255,255,255,.03); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 16px rgba(255,255,255,.09), 0 0 0 34px rgba(255,255,255,.04); } }
+.call .acts { margin-top: auto; display: flex; gap: 60px; }
+.call .acts button { width: 64px; height: 64px; border-radius: 50%; border: none; color: #fff; display: grid; place-items: center; }
+.call .acts button svg { width: 28px; height: 28px; }
+.call .self { position: absolute; right: 16px; top: 46px; width: 90px; height: 130px; border-radius: 12px; background: #3a4a5e; display: grid; place-items: center; font-size: .7em; color: #cfd8e3; }
+
+.tapdebug .phone button, .tapdebug .phone input, .tapdebug .phone [data-go], .tapdebug .phone .opt { outline: 2px solid rgba(255,0,128,.6) !important; outline-offset: -1px; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <aside id="ctrl" aria-label="Control panel"></aside>
+  <div class="device" id="device">
+    <div class="phone" id="phone">
+      <div class="status"><span id="clock">5:20</span><span class="island" aria-hidden="true"></span><span style="display:flex;gap:5px;align-items:center">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21 1 8a16 16 0 0 1 22 0z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="3" width="10" height="19" rx="2"/></svg></span></div>
+      <div class="screen" id="screen"></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="launcher" id="launcher" hidden></div>
+      <div class="swipe-hint" id="swipeEdge" title="iOS: drag right from this edge to go back"></div>
+      <div class="sysnav" id="sysnav" aria-label="Android navigation">
+        <button data-sys="back" aria-label="Back"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 4.5v15L5.5 12z"/></svg></button>
+        <button data-sys="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="7.5"/></svg></button>
+        <button data-sys="recents" aria-label="Recent apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></button>
+      </div>
+      <div class="homebar" id="homebar"><button aria-label="Home indicator: tap for Home, double-tap for app switcher"><span></span></button></div>
+      <div class="toast" id="toast"></div>
+      <div id="overlay"></div>
+    </div>
+  </div>
+  <div id="refWrap"><img id="refImg" alt="Original Play Store screenshot"><span id="refCap">Current app (Play Store screenshot)</span></div>
+</div>
+
+<aside id="panel"></aside>
+
+<script>
+/* ===================== Icons ===================== */
+const I = {
+  home: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>',
+  readings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor" stroke="none"/><path d="M3 12h4l2-3 3 6 2-3h7" stroke="var(--nav-bg)" stroke-width="1.6"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.1 6.1L4 21l4.2-2c1.2.4 2.5.5 3.8.5 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/><circle cx="8" cy="11.5" r="1.2" fill="var(--nav-bg)"/><circle cx="12" cy="11.5" r="1.2" fill="var(--nav-bg)"/><circle cx="16" cy="11.5" r="1.2" fill="var(--nav-bg)"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v14h2V5z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  res: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z"/></svg>',
+  video: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h12a2 2 0 0 1 2 2v2.5l4-3v9l-4-3V16a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg>',
+  phoneDown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-.9.5-1.8 1.1-2.6 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1c-.2-.2-.3-.4-.3-.7s.1-.5.3-.7C3.3 8.8 7.4 7 12 7s8.7 1.8 11.7 4.7c.2.2.3.4.3.7s-.1.5-.3.7l-2.5 2.5c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.6-1.8-.3-.2-.6-.5-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg>',
+  finger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4.5A9 9 0 0 1 21 12M3.5 9A9 9 0 0 0 3 12v2M12 6a6 6 0 0 1 6 6v3M6 12a6 6 0 0 1 3-5.2M9 21c1.5-2.5 2-5 2-9a1 1 0 0 1 2 0c0 3.5-.5 6.5-2 9.5M15 21c.6-1.6 1-3.4 1-6M6 16c.5 1.5.6 3 .3 4.5"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 9h8M8 12.5h5"/></svg>',
+  phoneCall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h3.5l2 5-2.5 1.5a11 11 0 0 0 6.5 6.5L16 13.5l5 2V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+  idcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="10" r="2"/><path d="M13 9h4M13 12h4M7 15.5h10"/></svg>',
+  heartHands: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 20.5 4.2 12.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 7.8 6.2z"/><path d="M12 6.6 9 9.6a1.6 1.6 0 0 0 2.3 2.3l1.7-1.6 3.4 3.3M14.5 15.8l-1.7-1.7M12.6 17.8l-1.6-1.6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.1"/></svg>',
+  logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  bt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>',
+  survey: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+  pill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7"/></svg>',
+  heartHouse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M12 19s-4-2.6-4-5.4A2.2 2.2 0 0 1 12 12a2.2 2.2 0 0 1 4 1.6c0 2.8-4 5.4-4 5.4z" fill="currentColor" stroke="none"/></svg>',
+  // vital icons
+  bp: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="12" height="16" rx="2"/><circle cx="9" cy="9" r="3" fill="var(--surface)"/><path d="M9 9l1.5-1.5" stroke="currentColor" stroke-width="1.4"/><path d="M15 12h2a3 3 0 0 1 3 3v2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="19" r="2.2"/></svg>',
+  weight: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a5 5 0 0 1 8 0l-2.5 2h-3z" fill="var(--surface)"/><circle cx="12" cy="16" r="1.6" fill="var(--surface)"/></svg>',
+  glucose: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="2" width="14" height="13" rx="2"/><rect x="8" y="5" width="8" height="4" rx="1" fill="var(--surface)"/><path d="M10 15h4v4l-2 3-2-3z"/></svg>',
+  spo2: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-3 0-5 2-5 5v6a5 5 0 0 0 10 0V7c0-3-2-5-5-5z"/><path d="M9 14h1.5l1-2 1.5 4 1-2H15" fill="none" stroke="var(--surface)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  temp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a2 2 0 0 1 4 0v10.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17" r="2" fill="var(--surface)"/><path d="M16 6h3M16 9h2M16 12h3" stroke="currentColor" stroke-width="1.6"/></svg>',
+  spiro: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="7" width="11" height="15" rx="2.5"/><path d="M10.5 7V4.5A1.5 1.5 0 0 1 12 3h2.5v4z"/><path d="M11.5 17.5c1.2-4 2-5.5 3-5.5s1.2 1.8 2.5 1.8" fill="none" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/><path d="M4 9h3M3 12h4M4 15h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  pain: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M7 8.5l2.5 1.5M17 8.5L14.5 10M8 17c1.2-1.6 2.6-2.2 4-2.2s2.8.6 4 2.2" fill="none" stroke="var(--surface)" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  steps: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 2.5c1.9 0 3 2 3 4.6 0 1.7-.5 3.1-.8 4.4H5.4C5 10.3 4.5 8.8 4.5 7.1c0-2.6 1.1-4.6 3-4.6z"/><path d="M5.6 13h4c.1 1.9-.6 3.5-2 3.5s-2.1-1.6-2-3.5z"/><path d="M16.5 7.5c1.9 0 3 2 3 4.6 0 1.7-.5 3.1-.9 4.4h-4.2c-.4-1.2-.9-2.7-.9-4.4 0-2.6 1.1-4.6 3-4.6z"/><path d="M14.6 18h4c.1 1.9-.6 3.5-2 3.5s-2.1-1.6-2-3.5z"/></svg>',
+};
+
+/* ===================== Data ===================== */
+const VITALS = [
+  { id: 'bp', name: 'Blood Pressure', unit: 'SYS/DIA/Pulse', fields: [['sys','Systolic'],['dia','Diastolic'],['pulse','Pulse']], fmt: r => `${r.sys}/${r.dia}/${r.pulse}`, devices: [
+    // three server-side options (cuff size); the patient sees the same meter for all of them
+    { server: 'A&D UA-651BLE-V (Wide Range Cuff)', app: 'A&D UA-651BLE-V' },
+    { server: 'A&D UA-651BLE-V (Small Cuff)', app: 'A&D UA-651BLE-V' },
+    { server: 'A&D UA-651BLE-V (Large Cuff)', app: 'A&D UA-651BLE-V' }] },
+  { id: 'weight', name: 'Body Weight', unit: 'lb', fields: [['v','Weight (lb)']], fmt: r => r.v.toFixed(1), devices: ['A&D UC-352BLE-V', "FORA TN'G Scale 550", 'A&D UC-356BLE'] },
+  { id: 'glucose', name: 'Blood Glucose', unit: 'mg/dL', fields: [['v','Glucose (mg/dL)']], fmt: r => r.v.toFixed(1), stored: true, devices: [
+    'Accu-Chek Guide Me', 'Contour Plus Blue',
+    // no Bluetooth: the patient pairs the H3 BA-400 glucose meter adapter (GMA), which reads the meter
+    { server: 'FreeStyle Freedom Lite (H3 BA-400 GMA)', app: 'FreeStyle Freedom Lite', via: 'H3 BA-400' }] },
+  { id: 'spo2', name: 'Pulse Oximeter', unit: 'SpO2 % / Pulse', fields: [['v','SpO2 (%)'],['pulse','Pulse']], fmt: r => `${r.v}% / ${r.pulse}`, devices: ['Nonin 3230'] },
+  { id: 'temp', name: 'Temperature', unit: '°F', fields: [['v','Temp (°F)']], fmt: r => r.v.toFixed(1), devices: ['FORA IR20b'] },
+  { id: 'spiro', name: 'Spirometer', unit: 'FEV1 / FEV6 (L)', fields: [['fev1','FEV1 (L)'],['fev6','FEV6 (L)']], fmt: r => `${r.fev1.toFixed(2)} / ${r.fev6.toFixed(2)}`, devices: ['Vitalograph Lung Monitor BT'] },
+  { id: 'steps', name: 'Steps', unit: 'steps', fields: [['v','Steps']], fmt: r => Math.round(r.v).toLocaleString('en-US'), devices: ['Garmin vívosmart 5'], daily: true },
+  // self-reported only: no device, and the server cannot switch it to device
+  { id: 'pain', name: 'Pain', unit: '0–10 scale', fields: [['v','Pain level']], fmt: r => String(r.v), manualOnly: true, scale: [0, 10] },
+];
+// devices: plain name, or { server: label on CareConsole server, app: name the patient sees }
+VITALS.forEach(v => v.devices = (v.devices || []).map(d => typeof d === 'string' ? { server: d, app: d } : d));
+// Patients never see model numbers: they see the device type (the adapter for GMA meters). Models stay on the control panel.
+// Valid ranges for self-reported values (CareConsole server rules). A value outside its range can't be submitted.
+const VALID_RANGES = {
+  bp: { sys: [20, 300], dia: [20, 300], pulse: [18, 321] }, weight: { v: [0, 999] }, spo2: { v: [0, 100], pulse: [18, 321] },
+  glucose: { v: [10, 999] }, temp: { v: [89.6, 109.4] }, pain: { v: [0, 10] }, steps: { v: [0, 99999] },
+};
+const DEVICE_KIND = { bp: 'Blood Pressure Meter', weight: 'Scale', glucose: 'Glucose Meter', spo2: 'Pulse Oximeter', temp: 'Thermometer', spiro: 'Lung Monitor', steps: 'Activity Tracker' };
+VITALS.forEach(v => v.devices.forEach(d => { d.meter = DEVICE_KIND[v.id]; d.label = d.via ? `${d.meter} Adapter` : d.meter; }));
+const VMAP = Object.fromEntries(VITALS.map(v => [v.id, v]));
+
+// First-time pairing and how-to-measure steps, per model (keyed by the name the patient sees).
+// Draft wording for review: check button names and display codes against each device's manual.
+const DEVICE_GUIDES = {
+  'A&D UA-651BLE-V': {
+    pair: [
+      'Put 4 AA batteries in the monitor.',
+      'Place the monitor next to your phone, within 3 feet.',
+      'Press and hold the START button until “Pr” flashes on the display, then let go.',
+      'Tap Pair below. When the display shows “End”, pairing is complete.'],
+    use: [
+      'Sit quietly for 5 minutes with your feet flat on the floor and your arm resting at heart level.',
+      'Wrap the cuff around your bare upper arm, about 1 inch above the elbow, with the tube on the inside of your arm.',
+      'Press START. Stay still and do not talk while the cuff inflates.',
+      'When your result appears, it is sent to the app automatically. Keep your phone nearby.'] },
+  'A&D UC-352BLE-V': {
+    pair: [
+      'Put the batteries in the scale and place it on a hard, flat floor.',
+      'Place your phone near the scale.',
+      'Press and hold the SET button on the back of the scale until “Pr” flashes on the display.',
+      'Tap Pair below. When the display shows “End”, pairing is complete.'],
+    use: [
+      'Place the scale on a hard, flat floor (not carpet).',
+      'Step on with bare feet and stand still.',
+      'Wait until your weight stops changing and flashes, then step off.',
+      'Your weight is sent to the app automatically. Keep your phone nearby.'] },
+  'A&D UC-356BLE': {
+    pair: [
+      'Put 4 AA batteries in the scale and place it on a hard, flat floor.',
+      'Place your phone near the scale.',
+      'Press and hold the SET button on the back of the scale until “Pr” flashes on the display.',
+      'Tap Pair below. When the display shows “End”, pairing is complete.'],
+    use: [
+      'Place the scale on a hard, flat floor (not carpet).',
+      'Step on with bare feet and stand still in the center of the platform.',
+      'Wait until your weight stops changing and flashes, then step off.',
+      'Your weight is sent to the app automatically. Keep your phone nearby.'] },
+  "FORA TN'G Scale 550": {
+    pair: [
+      'Put 4 AAA batteries in the scale and place it on a hard, flat floor.',
+      'Press and hold the SET button for about 5 seconds until the Bluetooth symbol flashes.',
+      'Tap Pair below and keep your phone near the scale until pairing is complete.'],
+    use: [
+      'Place the scale on a hard, flat floor (not carpet).',
+      'Step on with bare feet and stand still.',
+      'Wait until your weight flashes, then step off.',
+      'The Bluetooth symbol flashes while your weight is sent to the app. Wait for it to finish before stepping on again.'] },
+  'Accu-Chek Guide Me': {
+    pair: [
+      'Press and hold the OK button to turn the meter on.',
+      'On the meter, go to Settings > Wireless > Pairing > Pair Device.',
+      'Tap Pair below. If your phone asks for a PIN, enter the PIN shown on the meter.',
+      'The meter shows a check mark when pairing is complete.'],
+    // glucose: the patient has already tested; the app only transfers readings stored on the meter
+    useTitle: 'How to send your readings',
+    use: [
+      'Press and hold the OK button to turn the meter on.',
+      'Keep the meter near your phone with this screen open.',
+      'Readings stored on your meter are sent to the app automatically.'] },
+  'Contour Plus Blue': {
+    pair: [
+      'With the meter off, press and hold the OK button for about 3 seconds until the blue light flashes.',
+      'Tap Pair below.',
+      'If your phone asks for a PIN, enter the 6-digit PIN shown on the meter.',
+      'The meter shows a check mark when pairing is complete.'],
+    useTitle: 'How to send your readings',
+    use: [
+      'Press and release the OK button to turn the meter on.',
+      'Keep the meter near your phone with this screen open.',
+      'Readings stored on your meter are sent to the app automatically.'] },
+  'FreeStyle Freedom Lite': {
+    pair: [
+      'Put the battery in the glucose meter adapter.',
+      'Press the button on the adapter until its light flashes blue.',
+      'Tap Pair below and keep the adapter near your phone.',
+      'When pairing is complete, plug the adapter cable into the data port on the bottom of your glucose meter.'],
+    useTitle: 'How to send your readings',
+    use: [
+      'Plug the adapter cable into the data port on your glucose meter.',
+      'Keep the adapter near your phone with this screen open.',
+      'The adapter light flashes while it reads the readings stored on your meter and sends them.',
+      'Wait until the light stops flashing before unplugging the cable.'] },
+  'Nonin 3230': {
+    noPair: true, // connects without pairing: never shows pair steps or pair/unpair options
+    use: [
+      'Sit down and rest for a few minutes.',
+      'Insert your finger all the way into the oximeter, nail side up.',
+      'Keep your hand still and resting at chest level for about 10 seconds, until the numbers stay steady.',
+      'Remove your finger. Your reading is sent to the app automatically.'] },
+  'FORA IR20b': {
+    pair: [
+      'Put the batteries in the thermometer.',
+      'Press and hold the Mem button for about 3 seconds until the Bluetooth symbol flashes.',
+      'Tap Pair below and keep the thermometer near your phone until pairing is complete.'],
+    use: [
+      'Put a new probe cover on the thermometer tip.',
+      'Gently pull your ear up and back, then place the tip snugly in your ear canal.',
+      'Press the Scan button and hold still until it beeps.',
+      'Your temperature is sent to the app automatically. Keep your phone nearby.'] },
+  'Vitalograph Lung Monitor BT': {
+    pair: [
+      'Put the batteries in the Lung Monitor.',
+      'Press and hold the On button until the Bluetooth symbol flashes on the display.',
+      'Tap Pair below and keep the Lung Monitor near your phone until pairing is complete.'],
+    use: [
+      'Attach a clean mouthpiece and sit or stand up straight.',
+      'Breathe in as deeply as you can.',
+      'Seal your lips around the mouthpiece and blow out as hard and fast as you can for at least 6 seconds.',
+      'Repeat 3 times. Your best result is sent to the app automatically.'] },
+  'Garmin vívosmart 5': {
+    pair: [
+      'Charge the tracker, then press the button to turn it on.',
+      'The tracker shows a pairing screen. Keep it near your phone.',
+      'Tap Pair below. Check that the code on the tracker matches the code on your phone, then confirm.',
+      'Wear the tracker on your wrist every day.'],
+    use: [
+      'Wear your tracker on your wrist all day.',
+      'Each day’s total is sent the next day, once the day is complete.',
+      'Keep the tracker near your phone with this screen open. Yesterday’s total is sent automatically.'] },
+};
+VITALS.forEach(v => v.devices.forEach(d => Object.assign(d, DEVICE_GUIDES[d.app] || {})));
+
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const rr = (a, b) => a + rnd() * (b - a);
+function genHistory() {
+  const h = {}; const now = new Date(); now.setHours(17, 1, 0, 0);
+  VITALS.forEach(v => h[v.id] = []);
+  // history ends yesterday: today's readings only exist once today's session is done
+  for (let d = 30; d >= 1; d--) {
+    const t = new Date(now - d * 864e5);
+    const at = m => new Date(t.getTime() + m * 6e4);
+    h.bp.push({ t: at(0), sys: Math.round(rr(116, 136)), dia: Math.round(rr(74, 92)), pulse: Math.round(rr(64, 82)) });
+    h.weight.push({ t: at(1), v: +(178.5 - (29 - d) * 0.08 + rr(-0.9, 0.9)).toFixed(1) });
+    h.glucose.push({ t: at(8), v: +rr(98, 162).toFixed(1) });
+    h.spo2.push({ t: at(12), v: Math.round(rr(94, 99)), pulse: Math.round(rr(64, 80)) });
+    h.temp.push({ t: at(15), v: +rr(97.4, 99.0).toFixed(1) });
+    { const fev1 = +rr(2.4, 3.1).toFixed(2); h.spiro.push({ t: at(20), fev1, fev6: +(fev1 + rr(0.5, 0.9)).toFixed(2) }); }
+    // the pedometer only syncs completed days: each sync carries the previous day's total
+    { const day = new Date(t); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - 1); h.steps.push({ t: at(24), day, v: Math.round(rr(3200, 9800)) }); }
+    h.pain.push({ t: at(26), v: Math.round(rr(0.6, 6.4)) });
+  }
+  // match the screenshot values for the latest readings
+  Object.assign(h.bp[29], { sys: 125, dia: 90, pulse: 92 });
+  h.weight[29].v = 176.0; h.glucose[29].v = 141.0;
+  return h;
+}
+const SURVEY = [
+  ['During the past 2 weeks, have you often felt little interest or pleasure in doing things?', ['Yes', 'No']],
+  ['During the past 2 weeks, have you often been bothered by feeling down, depressed, or hopeless?', ['Yes', 'No']],
+  ['How would you rate your overall health today?', ['Excellent', 'Good', 'Fair', 'Poor']],
+  ['Did you take all of your medications as prescribed yesterday?', ['Yes', 'No', 'I am not on medication']],
+  ['Have you noticed any new swelling in your feet or ankles?', ['Yes', 'No']],
+  ['Are you more short of breath than usual today?', ['Yes', 'No']],
+];
+const VIDEOS = [
+  ['Pregnancy: Eating the Right Foods', 'Learn about the nutrients you need to have a healthy pregnancy and a healthy baby.', ['#9ccc65', '#f4e3c1'], '🥗', '4:12'],
+  ['Tube Feeding for Children', 'Learn about tube feeding for children and how it works.', ['#90caf9', '#e3f2fd'], '🧒', '6:05'],
+  ['Reading a Food Label', 'Learn how reading a food label can help you make healthy food choices.', ['#ffcc80', '#fff3e0'], '🏷️', '3:48'],
+  ['Managing High Blood Pressure', 'Simple daily habits that help keep your blood pressure in a healthy range.', ['#ef9a9a', '#ffebee'], '❤️', '5:30'],
+  ['Using Your Inhaler Correctly', 'Step-by-step technique to get the full dose from your inhaler.', ['#80cbc4', '#e0f2f1'], '🫁', '2:55'],
+];
+const THREADS = [
+  { id: 'jj', name: 'Jack Jones', role: 'Care Team Nurse', color: '#2e7d4f', unread: true, msgs: [
+    { me: false, text: 'Hi, How are you feeling today?', t: '5:12 PM' },
+    { me: true, text: 'I am feeling better. Thank you for support and help.', t: '5:13 PM' } ] },
+  { id: 'hc', name: 'Maria Lopez', role: 'Health Coach', color: '#8e44ad', unread: false, msgs: [
+    { me: false, text: 'Great job logging your weight every day this week! Keep it up.', t: 'Yesterday' } ] },
+];
+
+// Contact details "from the matched patient record", partly hidden (per the registration deck).
+const METHODS = {
+  sms: { label: 'Text message', dest: '(555) ***-0142', icon: 'msg', prompt: 'Enter the 6-digit code we texted to' },
+  call: { label: 'Phone call', dest: '(555) ***-0142', icon: 'phoneCall', prompt: "We're calling you now. Enter the 6-digit code you hear at" },
+  email: { label: 'Email', dest: 'v...n@example.com', icon: 'mail', prompt: 'Enter the 6-digit code we emailed to' },
+};
+function newReg() { return { step: 1, details: {}, busy: false, method: 'sms', code: null, entered: '', error: '', smsArrived: false, login: 'bio', pinStage: null, pin: '' }; }
+
+/* ===================== State ===================== */
+const state = {
+  screen: 'terms', params: {}, history: genHistory(), survey: { i: 0, answers: [] },
+  terms: { tab: 'terms', agreed: false }, reg: newReg(),
+  readVital: 'bp', range: 7, toggles: { rem: true, push: true, sound: false }, loginMethod: 'pin', notifCount: 20, sessionDone: false, enrolled: true, paired: {},
+  session: { active: false, idx: 0, queue: [], paused: false, stage: 'survey' }, // paused = left early, can be resumed
+};
+
+/* ===================== Theme ===================== */
+const DEFAULT_THEME = {
+  primary: '#1b2a6b', accent: '#006285', bg: '#ffffff', surface: '#ffffff', text: '#111418', muted: '#4f5966',
+  border: '#8a939d', navBg: '#ffffff', navActive: '#c7dde6', banner: '#e6eef3', danger: '#db002a', stepper: '#5b2bd6',
+  headerBg: '#ffffff', headerFg: '#006285', bubbleMe: '#f6d6d0',
+  vbp: '#ab5d00', vweight: '#006eb0', vglucose: '#7a6e00', vspo2: '#7b2fa3', vtemp: '#c2185b', vspiro: '#00806a', vsteps: '#3f51b5', vpain: '#6d4c41',
+  font: 'Poppins', fontV2: true, fs: 15, radius: 10, inputRadius: 14, gap: 12, cardBorder: 1, shadow: 1, titleWeight: 700,
+  cardStyle: 'outlined', homeLayout: 'list', navStyle: 'bg', navLabels: true, headerStyle: 'white', dark: false, showStatus: false,
+  userName: 'Peter', greeting: 'Hello, {name} - Let\'s get started!', subGreeting: 'Select a vital below to take a reading.',
+  vitalsShown: { bp: true, weight: true, glucose: true, spo2: false, temp: false, spiro: false, steps: true, pain: true },
+  preSession: { bp: false, weight: true, glucose: false, spo2: false, temp: false, spiro: false, steps: false, pain: false },
+  sessionTime: '09:00', // daily session reminder, set by the clinician
+  platform: 'android', // phone OS chrome: 'android' (3-button nav) or 'ios' (home indicator)
+  entryMethod: { bp: 'device', weight: 'device', glucose: 'manual', spo2: 'device', temp: 'device', spiro: 'device', steps: 'device', pain: 'manual' },
+  features: { messages: true, resources: false },
+  device: 'phone', zoom: 100, showRef: false,
+};
+const PRESETS = {
+  'Current app': {},
+  'Modern soft': { primary: '#12306b', accent: '#0a7ea4', bg: '#f3f6fa', surface: '#ffffff', border: '#dfe5ec', navActive: '#dbeefa', radius: 18, inputRadius: 12, cardBorder: 0, shadow: 2, cardStyle: 'elevated', navStyle: 'pill', font: 'Inter', banner: '#e9f1f7', showStatus: true },
+  'Accent strip': { cardStyle: 'accent', border: '#d5dbe2', radius: 8, shadow: 1, font: 'Nunito Sans', navStyle: 'underline', showStatus: true },
+  'Tinted cards + grid': { cardStyle: 'tinted', homeLayout: 'grid', radius: 16, font: 'Lexend', navStyle: 'pill', fs: 14, vitalsShown: { bp: true, weight: true, glucose: true, spo2: true, temp: true, spiro: true, steps: true, pain: true } },
+  'Brand header': { headerStyle: 'primary', headerBg: '#07529e', headerFg: '#ffffff', navStyle: 'underline', radius: 14, cardStyle: 'elevated', cardBorder: 0, bg: '#f2f5f9', border: '#dce3ea' },
+  'High contrast / large text': { primary: '#000a3d', accent: '#004466', text: '#000000', muted: '#222222', border: '#333333', cardBorder: 2, fs: 18, titleWeight: 800, font: 'Roboto', vbp: '#8a3f00', vweight: '#004f86', vglucose: '#5e5500', navActive: '#9fd0e3' },
+  'Dark mode': { dark: true, primary: '#9cb8ff', accent: '#4cc3e6', bg: '#0e151d', surface: '#17212c', text: '#e9eef4', muted: '#9fb0c1', border: '#2d3b4a', navBg: '#121b25', navActive: '#1f3d52', banner: '#1a2734', headerBg: '#121b25', headerFg: '#4cc3e6', bubbleMe: '#4a2d2a', danger: '#ff5c74', vbp: '#ffa04d', vweight: '#5cb8ff', vglucose: '#e3cf3c', vspo2: '#c58cf0', vtemp: '#ff7aa8', vspiro: '#4fd6b9', vsteps: '#9fa8ff', vpain: '#d2b0a3', cardStyle: 'tinted' },
+};
+// Patient-facing Dark mode switch (Settings): layer the dark palette over whatever look is selected.
+const DARK_COLORS = (({ cardStyle, ...c }) => c)(PRESETS['Dark mode']);
+let theme = loadTheme();
+function loadTheme() {
+  try {
+    const s = JSON.parse(localStorage.getItem('mycare-theme'));
+    // Montserrat was the default before Poppins; move saved themes onto the new default.
+    if (s && s.font === 'Montserrat' && !s.fontV2) s.font = 'Poppins';
+    if (s && s.vglucose === '#8c7f00') s.vglucose = '#7a6e00';
+    if (s && s.border === '#9aa3ad') s.border = '#8a939d'; // 508: 3:1 boundary contrast
+    if (s) return deepMerge(clone(DEFAULT_THEME), { ...s, fontV2: true });
+  } catch (e) {}
+  const t = clone(DEFAULT_THEME);
+  t.zoom = Math.max(50, Math.min(100, Math.floor((innerHeight - 48) / 824 * 100)));
+  return t;
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function deepMerge(a, b) { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) a[k] = deepMerge(a[k] || {}, b[k]); else a[k] = b[k]; } return a; }
+function saveTheme() { localStorage.setItem('mycare-theme', JSON.stringify(theme)); }
+
+const FONTS = { 'Poppins': '"Poppins"', 'Montserrat': '"Montserrat"', 'Inter': '"Inter"', 'Nunito Sans': '"Nunito Sans"', 'Roboto': '"Roboto"', 'Lexend': '"Lexend"', 'System UI': 'system-ui', 'Georgia (serif)': 'Georgia, serif' };
+const SHADOWS = ['none', '0 1px 2px rgba(0,0,0,.08)', '0 3px 10px rgba(10,30,60,.10)', '0 8px 24px rgba(10,30,60,.16)'];
+
+function applyTheme() {
+  const p = document.getElementById('phone'), t = theme.patientDark ? { ...theme, ...DARK_COLORS } : theme, s = p.style;
+  const map = { stepper: '--stepper', primary: '--primary', accent: '--accent', bg: '--bg', surface: '--surface', text: '--text', muted: '--muted', border: '--border', navBg: '--nav-bg', navActive: '--nav-active', banner: '--banner', danger: '--danger', headerBg: '--header-bg', headerFg: '--header-fg', bubbleMe: '--bubble-me', vbp: '--v-bp', vweight: '--v-weight', vglucose: '--v-glucose', vspo2: '--v-spo2', vtemp: '--v-temp', vspiro: '--v-spiro', vsteps: '--v-steps', vpain: '--v-pain' };
+  for (const k in map) s.setProperty(map[k], t[k]);
+  s.setProperty('--font', (FONTS[t.font] || t.font) + ', system-ui, sans-serif');
+  s.setProperty('--fs', t.fs + 'px'); s.setProperty('--radius', t.radius + 'px'); s.setProperty('--input-radius', t.inputRadius + 'px');
+  s.setProperty('--gap', t.gap + 'px'); s.setProperty('--card-border', t.cardBorder + 'px'); s.setProperty('--shadow', SHADOWS[t.shadow]);
+  s.setProperty('--title-weight', t.titleWeight); s.setProperty('--bubble-me-fg', t.dark ? '#f5e6e3' : '#222');
+  p.className = 'phone ' + [
+    'card-' + t.cardStyle, t.homeLayout === 'grid' ? 'home-grid' : '', 'nav-' + t.navStyle, t.navLabels ? '' : 'nav-nolabels',
+    t.headerStyle === 'primary' ? 'header-primary' : '', t.dark ? 'dark' : '', t.showStatus ? 'show-status' : '', t.platform === 'ios' ? 'ios' : 'android'
+  ].join(' ');
+  const d = document.getElementById('device');
+  d.className = 'device ' + (t.device === 'tablet' ? 'tablet' : t.device === 'noframe' ? 'noframe' : '');
+  d.style.zoom = t.zoom / 100;
+  updateRef(); updateContrast();
+}
+
+/* ===================== Helpers ===================== */
+const $ = s => document.querySelector(s);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad2 = n => String(n).padStart(2, '0');
+function fmtDate(d) { let h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${MON[d.getMonth()]} ${pad2(d.getDate())}, ${String(d.getFullYear()).slice(2)} ${pad2(h)}:${pad2(d.getMinutes())} ${ap}`; }
+function shortDate(d) { return `${MON[d.getMonth()]} ${d.getDate()}`; }
+function yesterday() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 1); return d; }
+// daily-total vitals (Steps) are dated by the completed day they cover, not the sync time
+function readingDate(v, r) {
+  if (!v.daily) return fmtDate(r.t);
+  const d = r.day, rel = d.getTime() === yesterday().getTime() ? 'Yesterday, ' : '';
+  return `${rel}${MON[d.getMonth()]} ${pad2(d.getDate())}, ${String(d.getFullYear()).slice(2)} · full day`;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
+const LOGO_SRC = 'data:image/png;base64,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';
+const logo = (big) => `<img class="logo-img ${big ? 'big' : ''}" src="${LOGO_SRC}" alt="CareConsole">`;
+// Technical support line shown to patients wherever they may get stuck
+const SUPPORT = { name: 'Fauxnosante Customer Support', phone: '800-555-0199', tel: '+18005550199' };
+const COGNOSANTE_LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCAyMjAgNDAiPjxjaXJjbGUgY3g9IjE4IiBjeT0iMjAiIHI9IjEzIiBmaWxsPSIjMGE1YWE4Ii8+PHBhdGggZD0iTTExIDIwaDE0TTE4IDEzdjE0IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMyIvPjx0ZXh0IHg9IjM4IiB5PSIyNyIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMGE1YWE4Ij5GYXV4bm9zYW50ZTwvdGV4dD48L3N2Zz4=';
+const cogLogo = () => `<img class="coglogo" src="${COGNOSANTE_LOGO}" alt="Fauxnosante">`;
+const supportLine = (lead = 'Still having trouble?') => `<p class="support">${lead} Call ${SUPPORT.name} at <a href="tel:${SUPPORT.tel}" data-act="callSupport">${SUPPORT.phone}</a>.</p>`;
+const titlebar = (title, back = 'home', extra = '') => `<div class="titlebar"><button class="iconbtn" data-go="${back}" aria-label="Back">${I.back}</button><span style="flex:1">${title}</span>${extra}</div>`;
+const canTakeVital = id => state.sessionDone || !!theme.preSession[id];
+// Reading method is set per vital on the server: 'manual' or the name of one supported device.
+function readingMethod(v) {
+  if (v.manualOnly) return 'manual';
+  const m = theme.entryMethod[v.id];
+  return m === 'manual' ? 'manual' : v.devices.some(d => d.server === m) ? m : v.devices[0].server;
+}
+function readingSource(v, r) {
+  const src = r.src || (readingMethod(v) === 'manual' ? 'manual' : 'device');
+  return src === 'manual' ? 'Self-reported' : DEVICE_KIND[v.id];
+}
+// Pairing is per physical device the phone talks to (the adapter, for GMA meters). Unset = already paired.
+const pairKey = d => d.via || d.app;
+const isPaired = d => d.noPair || state.paired[pairKey(d)] !== false;
+// Distinct devices the patient uses, from assigned vitals whose reading method is a device.
+function assignedDevices() {
+  const seen = new Map();
+  VITALS.filter(v => theme.vitalsShown[v.id]).forEach(v => {
+    const D = v.devices.find(d => d.server === readingMethod(v));
+    if (D && !seen.has(pairKey(D))) seen.set(pairKey(D), { D, v });
+  });
+  return [...seen.values()];
+}
+function deviceApp(v, server) { return (v.devices.find(d => d.server === server) || {}).app || server;
+}
+function vitalStatus(id, r) {
+  if (id === 'bp') return r.sys >= 140 || r.dia >= 90 ? 'Above goal' : 'In range';
+  if (id === 'glucose') return r.v > 180 ? 'High' : r.v < 70 ? 'Low' : 'In range';
+  if (id === 'spo2') return r.v < 92 ? 'Low' : 'In range';
+  if (id === 'temp') return r.v >= 100.4 ? 'Fever' : 'Normal';
+  if (id === 'pain') return r.v >= 7 ? 'Severe' : r.v >= 4 ? 'Moderate' : r.v >= 1 ? 'Mild' : 'No pain';
+  return 'Logged';
+}
+
+/* ===================== Screens ===================== */
+const featOn = k => theme.features?.[k] !== false;
+const TABS = [['home', 'Home', I.home], ['readings', 'Readings', I.readings], ['messages', 'Messages', I.chat], ['resources', 'Resources', I.res]];
+const OPTIONAL_TABS = ['messages', 'resources']; // turned on/off in Control panel > Features
+const RESOURCES = {
+  mhv: 'https://www.myhealth.va.gov/',
+  moveEn: 'https://www.move.va.gov/docs/veteranworkbook/MoveVetWorkBook-2023.pdf',
+  moveEs: 'https://www.move.va.gov/docs/veteranworkbook/MOVEVetWorkbook-Spanish-2024.pdf',
+  crisisChat: 'https://www.veteranscrisisline.net/get-help-now/chat/',
+};
+const TAB_OF = { home: 'home', readings: 'readings', messages: 'messages', conversation: 'messages', resources: 'resources' };
+
+const screens = {
+  login() {
+    return `<div class="login">
+      ${logo(true)}
+      <h1>Welcome!</h1>
+      ${state.loggedOut === "inactivity" ? `<div class="signout-note" role="status">${I.lock}<span>For your security, you were signed out after 15 minutes of inactivity. Please sign in again.</span></div>` : ""}
+      ${state.loginMethod === 'bio' ? `<div class="pinbox">
+        <div class="t">Log in with your fingerprint</div>
+        <button class="fp" data-act="bioLogin" aria-label="Log in with fingerprint">${I.finger}</button>
+        <div class="small" id="fpLoginMsg">Touch the fingerprint sensor</div>
+      </div>` : `<div class="pinbox">
+        <div class="t">Enter 6 digit login PIN</div>
+        <div class="pins">${'<input inputmode="numeric" aria-label="PIN digit">'.repeat(6)}</div>
+        <button class="link" data-act="forgot">Forgot PIN?</button>
+      </div>`}
+      <div class="login-help" style="margin-top:22px">${supportLine('Trouble signing in?')}</div>
+      <div class="foot">
+        <button class="link" style="font-size:max(12px,.7em)">Terms and Privacy Policy</button>
+        ${cogLogo()}
+        <div class="powered">Powered by <b>AMC</b>health</div>
+        <div class="small" style="font-size:max(12px,.7em)">Version 2.0</div>
+      </div>
+      <div class="small" style="font-size:max(12px,.7em);margin-top:6px">(Mockup: ${state.loginMethod === 'bio' ? 'tap the fingerprint' : 'type any 6 digits'})</div>
+    </div>`;
+  },
+  // ---- First-run registration flow (CareConsole_Registration_Flow.pptx) ----
+  terms() {
+    const T = state.terms, viewOnly = state.params.p === 'view';
+    const body = T.tab === 'terms'
+      ? `<h2 class="legal-h">1. Terms of Use</h2><p>Advanced Monitored Caregiving Inc. (referred to herein as "AMCH," the "Company," "we," "us," or "our") provides this application subject to the following terms…</p>
+         <p class="legal-ph">[Mockup placeholder — full terms of use text goes here.]</p>`
+      : `<h2 class="legal-h">Privacy Policy</h2><p>This policy describes how AMCH collects, uses, and protects your personal and health information when you use CareConsole…</p>
+         <p class="legal-ph">[Mockup placeholder — full privacy policy text goes here.]</p>`;
+    return `<div class="reg">
+      <div class="titlebar">${viewOnly ? `<button class="iconbtn" data-go="welcome" aria-label="Back">${I.back}</button>` : ''}<span>Terms and Privacy Policy</span></div>
+      <div class="pad grow">
+        <div class="segtoggle"><button class="${T.tab === 'terms' ? 'on' : ''}" data-act="termsTab" data-p="terms">Terms of Use</button><button class="${T.tab === 'privacy' ? 'on' : ''}" data-act="termsTab" data-p="privacy">Privacy Policy</button></div>
+        <div class="legal">${body}</div>
+      </div>
+      ${viewOnly ? '' : `<div class="actions" style="border-top:1px solid color-mix(in srgb, var(--border) 40%, transparent)">
+        <label class="agree" data-act="termsAgree"><span class="cb ${T.agreed ? 'on' : ''}">${T.agreed ? I.check : ''}</span>
+          <span>By accepting, you agree to the terms of use and privacy policy. Please take a few minutes to read and understand them.</span></label>
+        <button class="btn block pill" data-act="termsAccept" ${T.agreed ? '' : 'disabled'}>I Agree</button></div>`}
+    </div>`;
+  },
+  welcome() {
+    return `<div class="reg center">
+      <div class="pad grow" style="padding-top:34px">
+        ${logo(true)}
+        <div class="hero-ic">${I.heartHands}</div>
+        <h1 class="reg-h1">Let's get you registered</h1>
+        <p class="sub" style="font-size:.95em;line-height:1.45;margin:0 8px 18px">Your care team has invited you to CareConsole. Setup takes about 2 minutes.</p>
+        <div class="preview">
+          <div>${I.idcard}<span>Confirm who you are with your name, date of birth, and zip code</span></div>
+          <div>${I.msg}<span>Verify with a code by text, phone call, or email</span></div>
+          <div>${I.finger}<span>Choose biometric login or a PIN</span></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn block pill" data-act="regStart">Register yourself</button>
+        <button class="link" data-go="terms" data-p="view" style="font-weight:500">Terms and Privacy Policy</button>
+        ${cogLogo()}
+        <div class="small" style="font-size:max(12px,.72em)">Powered by AMC health · Version 2.0</div>
+        <button class="link" data-go="login" style="font-size:max(13px,.68em)">Already registered? Log in</button>
+      </div></div>`;
+  },
+  register() {
+    const R = state.reg, s = R.step;
+    const dots = [1, 2, 3, 4].map(n => `<div class="dot ${n === s ? 'on' : n < s ? 'done' : ''}">${n < s ? I.check : n}</div>`).join('<div class="line"></div>');
+    const bar = `<div class="titlebar">${s < 4 ? `<button class="iconbtn" data-act="regBack" aria-label="Back">${I.back}</button>` : ''}<span>Registration</span></div>`;
+    const F = (k, l, ph = '', mode = 'text') => `<div class="field"><label>${l} <span class="req">*</span></label><input data-r="${k}" inputmode="${mode}" placeholder="${ph}" value="${esc(R.details[k] || '')}"></div>`;
+    const M = METHODS[R.method];
+    let body = '', actions = '';
+    if (s === 1) {
+      body = `<div class="pad grow"><div class="req-note"><span class="req">*</span> Required fields</div>
+        ${F('first', 'First Name')}${F('last', 'Last Name')}${F('dob', 'Date of Birth', 'MM/DD/YYYY', 'numeric')}${F('zip', 'Zip Code', '', 'numeric')}
+        <div class="hint-chip">Mockup: any details are accepted</div></div>`;
+      actions = `<button class="btn block pill" data-act="reg1Next" ${R.busy ? 'disabled' : ''}>${R.busy ? 'Checking your details…' : 'Next'}</button>`;
+    } else if (s === 2) {
+      body = `<div class="pad grow"><p class="reg-lead">Choose how you'd like to receive your verification code.</p>
+        ${Object.entries(METHODS).map(([id, m]) => `<button class="choice ${R.method === id ? 'sel' : ''}" data-act="pickMethod" data-p="${id}">
+          <span class="cic">${I[m.icon]}</span><span class="ct"><b>${m.label}</b><span>${m.dest}</span></span><span class="radio"></span></button>`).join('')}</div>`;
+      actions = `<button class="btn block pill" data-act="sendCode">Send code</button><button class="btn block pill ghost" data-act="regCancel">Cancel</button>`;
+    } else if (s === 3) {
+      const full = R.entered.length === 6;
+      body = `<div class="pad grow"><p class="reg-lead">${M.prompt} <b>${M.dest}</b></p>
+        <div class="otp">${'<input inputmode="numeric" autocomplete="one-time-code" aria-label="Code digit">'.repeat(6)}</div>
+        ${R.error ? `<p class="otp-err">${R.error}</p>` : ''}
+        ${R.method === 'sms' && R.smsArrived ? `<button class="autofill" data-act="autofill">${I.msg}<span>From Messages: <b>${R.code}</b></span><em>Tap to fill</em></button>` : ''}
+        <p class="center" style="margin:22px 0 6px">Didn't get the code?</p>
+        <div class="center" style="display:grid;gap:8px;justify-items:center">
+          <button class="link" data-act="resendCode">Resend code</button>
+          <button class="link" style="font-weight:500" data-act="tryAnother">Try another method</button></div>${supportLine()}</div>`;
+      actions = `<button class="btn block pill" data-act="verify" ${full ? '' : 'disabled'}>Verify</button><button class="btn block pill ghost" data-act="regCancel">Cancel</button>`;
+    } else if (R.pinStage) {
+      const confirm = R.pinStage === 'confirm';
+      body = `<div class="pad grow center"><h2 class="reg-h2">${confirm ? 'Confirm your PIN' : 'Create a 6-digit PIN'}</h2>
+        <p class="sub">${confirm ? 'Enter the same PIN again.' : "You'll use this PIN to log in to CareConsole."}</p>
+        <div class="otp masked">${'<input inputmode="numeric" aria-label="PIN digit">'.repeat(6)}</div>
+        ${R.error ? `<p class="otp-err">${R.error}</p>` : ''}
+        <button class="link" data-act="pinBack" style="margin-top:22px">Choose a different login method</button>
+        <div class="hint-chip" style="margin-top:18px">Draft screen — PIN entry design is still open in the deck</div></div>`;
+      actions = `<div class="center">${cogLogo()}</div><div class="small center">Powered by AMC health</div>`;
+    } else {
+      body = `<div class="pad grow center"><h2 class="reg-h2">Set up your login</h2>
+        <p class="sub" style="margin-bottom:18px">Choose how you'll log in to CareConsole from now on.</p>
+        ${[['bio', 'Biometric login', 'finger'], ['pin', 'PIN', 'lock']].map(([id, l, ic]) => `<button class="choice big ${R.login === id ? 'sel' : ''}" data-act="pickLogin" data-p="${id}">
+          <span class="cic">${I[ic]}</span><span class="ct"><b class="accent">${l}</b></span><span class="radio"></span></button>`).join('')}</div>`;
+      actions = `<button class="btn block pill" data-act="regFinish">Finish</button><div class="center">${cogLogo()}</div><div class="small center">Powered by AMC health</div>`;
+    }
+    return `<div class="reg">${bar}${s === 1 ? '<div class="banner">Please complete the form below</div>' : ''}<div class="stepper">${dots}</div>${body}<div class="actions">${actions}</div></div>`;
+  },
+  home() {
+    const t = theme;
+    const cards = VITALS.filter(v => t.vitalsShown[v.id]).map(v => {
+      const r = state.history[v.id].at(-1);
+      const locked = !canTakeVital(v.id);
+      const tag = locked ? `<span class="session-tag locked">${I.lock} Complete session first</span>`
+        : `<span class="status-pill">${vitalStatus(v.id, r)}</span>`;
+      return `<button class="card vital ${locked ? 'locked' : ''}" style="--vc:var(--v-${v.id})" data-act="openVital" data-p="${v.id}" ${locked ? 'aria-disabled="true"' : ''}>
+        <div class="top"><div class="name">${v.name}</div><span class="vicon">${locked ? I.lock : I[v.id]}</span></div>
+        <div class="date">${readingDate(v, r)}</div>
+        <div class="value">${v.fmt(r)}</div>
+        <div class="unit">${v.unit}</div>
+        ${tag}
+      </button>`;
+    }).join('');
+    return `<div class="appbar">${logo()}<div class="icons">
+        <button class="iconbtn" data-go="notifications" aria-label="Notifications">${I.bell}${state.notifCount ? `<span class="badge">${state.notifCount}</span>` : ''}</button>
+        <button class="iconbtn" data-go="settings" aria-label="Settings">${I.gear}</button></div></div>
+      <div class="pad" style="padding-top:6px">
+        <h2 class="greet">${esc(t.greeting.replace('{name}', t.userName))}</h2>
+        ${state.sessionDone ? '<button class="btn block" style="margin:8px 0 14px" disabled>✓ Session Completed</button>' : state.session.paused ? '<button class="btn block" style="margin:8px 0 14px" data-act="resumeSession">Resume Session</button>' : '<button class="btn block" style="margin:8px 0 14px" data-act="startSession">Start Session</button>'}
+        <p class="sub">${esc(t.subGreeting)}</p>
+        <div class="cards">${cards || '<p class="sub">No vitals enabled — turn some on in the panel.</p>'}</div>
+      </div>`;
+  },
+  entry() {
+    const v = VMAP[state.params.p || 'bp']; const now = new Date();
+    const S = state.session, inSession = S.active, last = inSession && S.idx === S.queue.length - 1;
+    // device vs. manual is set per vital by the care coordinator (server), not the patient
+    const method = readingMethod(v), src = method === 'manual' ? 'manual' : 'device', dev = deviceApp(v, method);
+    // meters without Bluetooth send readings through a paired adapter (GMA)
+    const D = v.devices.find(d => d.server === method) || {}, via = D.via;
+    const needsPair = src === 'device' && !isPaired(D), pairName = D.label;
+    if (state.entry?.method !== method) state.entry = { method, src, device: src === 'device' ? dev : null, vals: null, syncing: false };
+    const E = state.entry;
+    const steps = (title, list, sub = '') => list?.length ? `<div class="howto"><h4>${title}${sub ? `<small>${sub}</small>` : ''}</h4><ol>${list.map(s => `<li>${s}</li>`).join('')}</ol></div>` : '';
+    const pairView = `${steps(`Pair your ${D.label}`, D.pair, 'First time only')}
+      <button class="device-sync" data-act="pairDevice" data-p="${v.id}">${I.bt}<span><b>${E.pairing ? `Pairing with ${pairName}…` : `Pair ${pairName}`}</b>${E.pairing ? '' : '<br>Follow the steps above, then tap here'}</span></button>`;
+    return `<div style="--vc:var(--v-${v.id})">${inSession ? titlebar('Session') + sessionBar(S.idx + 1) : titlebar('Take a Reading')}
+      <div class="entry-hero"><span class="vicon">${I[v.id]}</span><div><b>${v.name}</b><span class="small">${v.daily ? `Yesterday's total · ${shortDate(yesterday())}` : fmtDate(now)}</span></div></div>
+      <div class="pad">
+        ${E.src === 'device' ? needsPair ? (E.pairFailed
+          ? `<div class="xfail" role="alert"><span class="xi">${I.warn}</span><div><b>Pairing didn't work</b><small>Your phone couldn't connect to your ${D.label}.</small></div></div>
+            ${steps('Try these steps', pairFailTips(v, D))}
+            <button class="btn block ghost" data-act="retryPair">Try again</button>
+            ${supportLine()}`
+          : pairView) : (E.vals
+          ? `<div class="device-sync done">${I.bt}<span><b>${v.daily ? `Received ${shortDate(E.vals.day)} total from ${D.meter}`
+              : E.batch?.length > 1 ? `${E.batch.length} readings received from ${D.meter}` : `Reading received from ${D.meter}`}</b>${E.batch ? `<br>Most recent reading · ${fmtDate(E.vals.t)}` : ''}</span></div>`
+          // transmission failed (simulated from the control panel): troubleshooting + try again
+          : E.failed ? `<div class="xfail" role="alert"><span class="xi">${I.warn}</span><div><b>We couldn't get your ${v.daily ? 'steps' : v.stored ? 'readings' : 'reading'}</b><small>${v.daily ? 'No steps were' : v.stored ? 'No readings were' : 'No reading was'} received from your ${D.label}.${v.stored ? ` Your readings are still saved on your meter. Let's try sending them again.` : ''}</small></div></div>
+            ${steps('Try these steps', failTips(v, D))}
+            <button class="btn block ghost" data-act="retryListen">Try again</button>
+            ${supportLine()}`
+          // paired: the app is already listening; the reading arrives on its own (simulated from the control panel)
+          : `<div class="listening" role="status" aria-live="polite"><span class="pulse">${I.bt}</span><div><b>${v.daily ? `Waiting for yesterday's total` : 'Waiting for your reading'}</b><small>Listening for your ${D.meter}${via ? ` through your ${D.label}` : ''}</small></div></div>
+            ${steps(D.useTitle || (v.daily ? 'How to sync your steps' : 'How to take your reading'), D.use)}`)
+          : v.scale ? `<p class="q" id="scaleQ">How would you rate your pain right now?</p>
+            <div class="pain-scale" role="radiogroup" aria-labelledby="scaleQ">${Array.from({ length: v.scale[1] - v.scale[0] + 1 }, (_, i) => v.scale[0] + i).map(n => `<button role="radio" aria-checked="${E.scale === n}" class="${E.scale === n ? 'on' : ''}" data-act="pickScale" data-p="${n}">${n}</button>`).join('')}</div>
+            <div class="pain-ends"><span>No pain</span><span>Worst pain</span></div>`
+          : `<p class="small" style="margin:0 0 12px">Enter your ${v.name.toLowerCase()} reading.</p>`}
+        ${!v.scale && (E.src === 'manual' || E.vals) ? `<div class="big-inputs">${v.fields.map(([k, l]) => `<div class="field"><label for="in-${k}">${l}</label><input id="in-${k}" inputmode="decimal" data-k="${k}" placeholder="--" aria-describedby="err-${k}" ${E.vals ? `value="${E.vals[k]}" readonly aria-readonly="true"` : ''}><div class="ferr" id="err-${k}" aria-live="polite"></div></div>`).join('')}</div>` : ''}
+        <button class="btn block" style="margin-top:16px;${(E.src === 'device' && !E.vals) || (v.scale && E.scale == null) ? '" disabled' : 'background:var(--vc)"'} data-act="saveReading" data-p="${v.id}">${inSession && last ? 'Finish Session' : 'Continue'}</button>
+        ${inSession ? '' : `<div class="center" style="margin-top:12px"><button class="link" data-go="readings" data-p="${v.id}">View history</button></div>`}
+      </div></div>`;
+  },
+  readings() {
+    // only vitals assigned to the patient (server config) appear here
+    const assigned = VITALS.filter(x => theme.vitalsShown[x.id]);
+    if (!assigned.length) return `<div class="titlebar"><span style="flex:1">Readings</span></div><div class="pad"><p class="sub">No vitals are assigned to you yet. Your care team will set this up.</p></div>`;
+    if (state.params.p) state.readVital = state.params.p;
+    if (!theme.vitalsShown[state.readVital]) state.readVital = assigned[0].id;
+    const v = VMAP[state.readVital], data = state.history[v.id].slice(-state.range);
+    const pulse = ['pulse', 'Pulse', 'var(--muted)', true];
+    const series = v.id === 'bp' ? [['sys', 'Systolic', 'var(--v-bp)'], ['dia', 'Diastolic', 'color-mix(in srgb, var(--v-bp) 50%, var(--accent))'], pulse]
+      : v.id === 'spiro' ? [['fev1', 'FEV1', 'var(--v-spiro)'], ['fev6', 'FEV6', 'color-mix(in srgb, var(--v-spiro) 45%, var(--accent))']]
+      : v.id === 'spo2' ? [['v', 'SpO2 %', 'var(--v-spo2)'], pulse] : [['v', v.name, `var(--v-${v.id})`]];
+    const dec = v.id === 'spiro' ? 2 : v.id === 'weight' || v.id === 'temp' ? 1 : 0;
+    const st = v.fields.map(([k, label]) => {
+      const xs = data.map(r => r[k]);
+      const f = (n, d = dec) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+      return { label: label.replace(/ \(.*\)$/, ''), avg: f(xs.reduce((a, b) => a + b, 0) / xs.length, v.scale ? 1 : dec), low: f(Math.min(...xs)), high: f(Math.max(...xs)) };
+    });
+    const stats = st.length === 1
+      ? `<div class="stats">
+        <div class="stat"><small>Average</small><b>${st[0].avg}</b></div>
+        <div class="stat"><small>Low</small><b>${st[0].low}</b></div>
+        <div class="stat"><small>High</small><b>${st[0].high}</b></div></div>`
+      : `<table class="stat-table"><thead><tr><td></td><th scope="col">Average</th><th scope="col">Low</th><th scope="col">High</th></tr></thead>
+        <tbody>${st.map(s => `<tr><th scope="row">${s.label}</th><td>${s.avg}</td><td>${s.low}</td><td>${s.high}</td></tr>`).join('')}</tbody></table>`;
+    return `<div style="--vc:var(--v-${v.id})"><div class="titlebar"><span style="flex:1">Readings</span></div><div class="pad">
+      <div class="chips">${assigned.map(x => `<button class="chip ${x.id === v.id ? 'on' : ''}" style="--vc:var(--v-${x.id})" data-act="pickVital" data-p="${x.id}">${x.name}</button>`).join('')}</div>
+      <div class="seg">${[7, 14, 30].map(n => `<button class="${state.range === n ? 'on' : ''}" data-act="range" data-p="${n}">${n} Days</button>`).join('')}</div>
+      <div class="card chart">${chart(data, series)}
+        ${series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s[3] ? `repeating-linear-gradient(90deg, ${s[2]} 0 4px, transparent 4px 6px)` : s[2]}"></i>${s[1]}</span>`).join('')}</div>` : ''}</div>
+      ${stats}
+      ${data.slice().reverse().map(r => `<div class="list-row"><span>${readingDate(v, r)}<small class="src">${readingSource(v, r)}</small></span><b>${v.fmt(r)}</b></div>`).join('')}
+    </div></div>`;
+  },
+  messages() {
+    return `<div class="titlebar"><span style="flex:1">Messages</span></div>
+      ${THREADS.map(th => `<button class="thread" data-go="conversation" data-p="${th.id}">
+        <span class="av" style="background:${th.color}">${th.name.split(' ').map(w => w[0]).join('')}</span>
+        <span class="m"><span class="n">${th.name}<small>${th.msgs.at(-1).t}</small></span>
+        <span class="p" style="display:block">${th.role} · ${esc(th.msgs.at(-1).text)}</span></span>
+        ${th.unread ? '<span class="unread"></span>' : ''}</button>`).join('')}`;
+  },
+  resources() {
+    const link = (href, label, cls = 'btn block') => `<a class="${cls}" href="${href}" target="_blank" rel="noopener">${label} <span class="extic" aria-hidden="true">${I.ext}</span><span class="sr-only"> (opens in your browser)</span></a>`;
+    return `<div class="titlebar"><span style="flex:1">Resources</span></div>
+      <div class="pad">
+        <p class="sub" style="margin:0 0 14px">Helpful resources from the VA. These open in your web browser.</p>
+        <div class="helpcard rescard">
+          <span class="resic">${I.user}</span>
+          <b>My HealtheVet</b>
+          <p>VA's online patient portal. Refill VA prescriptions, send secure messages to your VA care team, and view your VA health records.</p>
+          ${link(RESOURCES.mhv, 'Open My HealtheVet')}
+        </div>
+        <div class="helpcard rescard">
+          <span class="resic">${I.book}</span>
+          <b>MOVE! Workbook</b>
+          <p>VA's weight management program. Learn about healthy eating, physical activity, and setting goals.</p>
+          <div class="respair">${link(RESOURCES.moveEn, 'English', 'btn ghost')}${link(RESOURCES.moveEs, 'Español', 'btn ghost')}</div>
+        </div>
+        <div class="helpcard rescard crisis">
+          <span class="resic">${I.heartHands}</span>
+          <b>Veterans Crisis Line</b>
+          <p>Free, confidential support 24/7 from caring, qualified responders. You don't need to be enrolled in VA benefits or health care.</p>
+          ${link(RESOURCES.crisisChat, 'Start a confidential chat')}
+          <p class="crisis-alt">Or <a href="tel:988">call 988, then press 1</a>, or <a href="sms:838255">text 838255</a>.</p>
+        </div>
+      </div>`;
+  },
+  conversation() {
+    const th = THREADS.find(x => x.id === (state.params.p || 'jj')); th.unread = false;
+    const ini = th.name.split(' ').map(w => w[0]).join('');
+    return `${titlebar('Conversation', 'messages', `<button class="iconbtn" data-act="call" aria-label="Video call">${I.video}</button>`)}
+      <div class="emerg">${I.warn} If this is a medical emergency, please call 911.</div>
+      <div class="chat" id="chat"><div class="daysep">Aug 7, 2024</div>
+      ${th.msgs.map(m => m.me ? `<div class="msg me"><div class="b">${esc(m.text)}<div class="tm">${m.t}</div></div></div>`
+        : `<div class="msg"><span class="av" style="background:${th.color}">${ini}</span><div class="b"><div class="who">~ ${th.name}</div>${esc(m.text)}<div class="tm">${m.t}</div></div></div>`).join('')}
+      </div>
+      <form class="composer" data-act="send" data-p="${th.id}"><input placeholder="Type a message" id="msgIn"><button type="submit" aria-label="Send">${I.send}</button></form>`;
+  },
+  education() {
+    return `<div class="appbar">${logo()}<div class="icons">
+        <button class="iconbtn" data-go="notifications">${I.bell}${state.notifCount ? `<span class="badge">${state.notifCount}</span>` : ''}</button>
+        <button class="iconbtn" data-go="settings">${I.gear}</button></div></div>
+      <div class="pad" style="padding-top:4px">
+        <div class="edhead"><h3>Education</h3></div>
+        <div class="searchbox">${I.search}<input placeholder="Search videos" data-act="searchVid"></div>
+        <button class="myvid"><span style="display:flex;gap:8px;align-items:center">${I.play} MY VIDEOS (1)</span>${I.chev}</button>
+        <div class="vids" id="vids">${videoList('')}</div>
+      </div>`;
+  },
+  video() {
+    const v = VIDEOS[state.params.p || 0];
+    return `${titlebar('Education', 'education')}
+      <div class="player"><div class="play">${I.play}</div><div class="scrub"><i></i></div></div>
+      <div class="pad"><h3 style="margin:4px 0 8px">${v[0]}</h3><p class="sub">${v[1]}</p>
+      <div class="btns" style="gap:10px"><button class="btn">Save to My Videos</button><button class="btn ghost">Share with Care Team</button></div></div>`;
+  },
+  survey() {
+    const { i, answers } = state.survey, [q, opts] = SURVEY[i], n = SURVEY.length;
+    const pct = Math.round(answers.filter(a => a != null).length / n * 100);
+    return `${state.session.active ? titlebar('Session') + sessionBar(0) : titlebar('Survey')}
+      <div class="pad">
+        <div class="progress"><span>${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span>${Math.round((i + 1) / n * 100)}%</span></div>
+        <p class="q">${q}</p>
+        ${opts.map((o, k) => `<div class="opt ${answers[i] === k ? 'sel' : ''}" data-act="answer" data-p="${k}"><span class="r"></span>${o}</div>`).join('')}
+      </div>
+      <div style="height:200px"></div>
+      <div class="survey-foot">
+        <button class="btn ghost" data-act="sPrev" ${i === 0 ? 'style="visibility:hidden"' : ''}>‹ Previous</button>
+        <button class="btn" data-act="sNext" ${answers[i] == null ? 'disabled' : ''}>${i === n - 1 ? 'Submit' : 'Next ›'}</button>
+      </div>`;
+  },
+  surveyDone() {
+    return `${titlebar('Survey')}<div class="pad center" style="padding-top:60px">
+      <div style="font-size:3em">✅</div><h2>Thank you!</h2><p class="sub">Your answers were sent to your care team.</p>
+      <button class="btn" data-go="home">Back to Home</button></div>`;
+  },
+  sessionComplete() {
+    const rows = state.session.queue.map(id => { const v = VMAP[id], r = state.history[id].at(-1);
+      return `<div class="list-row" style="--vc:var(--v-${id})"><span style="color:var(--vc);font-weight:600">${v.name}</span><b>${v.fmt(r)} <small style="color:var(--muted);font-weight:500">${v.unit}</small></b></div>`; }).join('');
+    return `${titlebar('Session')}<div class="pad center" style="padding-top:36px">
+      <div style="font-size:3em">✅</div><h2 style="margin:6px 0">Session complete!</h2>
+      <p class="sub">Your survey and readings were sent to your care team.</p>
+      <div class="card" style="text-align:left;margin:18px 0">
+        <div class="list-row"><span>Survey</span><b>${SURVEY.length} questions answered</b></div>${rows}</div>
+      <button class="btn block" data-go="home">Back to Home</button></div>`;
+  },
+  notifications() {
+    const N = [
+      ['Reminder', 'Time to take your blood pressure reading.', '10 min ago', I.clock, 'var(--v-bp)', true],
+      ['Message', 'Jack Jones sent you a new message.', '1 hr ago', I.chat, 'var(--accent)', true],
+      ['Survey', 'Your Daily Check-in Survey is ready.', '3 hrs ago', I.survey, 'var(--primary)', true],
+      ['Medication', 'Remember to take your evening medication.', 'Yesterday', I.pill, 'var(--v-spiro)', false],
+      ['Reading received', 'Your body weight reading was received.', 'Yesterday', I.weight, 'var(--v-weight)', false],
+    ];
+    return `${titlebar('Notifications', 'home', `<button class="link" data-act="clearNotif">Mark all read</button>`)}
+      ${N.map(([t, p, w, ic, c, nw]) => `<div class="notif ${nw && state.notifCount ? 'new' : ''}"><span class="ic" style="background:color-mix(in srgb, ${c} 14%, transparent);color:${c}">${ic}</span>
+        <div><p><b>${t}</b> — ${p}</p><small>${w}</small></div></div>`).join('')}`;
+  },
+  settings() {
+    const tg = (k) => `<button class="toggle ${state.toggles[k] ? 'on' : ''}" data-act="toggle" data-p="${k}"></button>`;
+    const row = (ic, t, s, right = `<span style="width:18px;height:18px;color:var(--muted)">${I.chev}</span>`) => `<div class="setrow"><span style="display:contents">${ic.replace('<svg', '<svg class="ic"')}</span><div class="t">${t}${s ? `<small>${s}</small>` : ''}</div>${right}</div>`;
+    return `${titlebar('Settings')}
+      <div class="profile"><span class="av">${theme.userName[0] || 'P'}</span><div><b>${esc(theme.userName)} Parker</b></div></div>
+      <div class="sectitle">Security</div>
+      <div class="setrow"><span style="display:contents">${I.lock.replace('<svg', '<svg class="ic"')}</span><div class="t">Login method<small>Choose one way to log in</small></div>
+        <div class="lm-seg" role="radiogroup" aria-label="Login method">${[['pin', 'PIN'], ['bio', 'Biometric']].map(([k, l]) => `<button role="radio" aria-checked="${state.loginMethod === k}" class="${state.loginMethod === k ? 'on' : ''}" data-act="loginMethod" data-p="${k}">${l}</button>`).join('')}</div></div>
+      ${state.loginMethod === 'pin' ? row(I.lock, 'Change PIN', '') : ''}
+      <div class="sectitle">Notifications</div>
+      ${row(I.bell, 'Push notifications', 'Required for session reminders from your care team', '<span class="small" style="font-weight:600">On</span>')}
+      <div class="sectitle">Display</div>
+      ${row(I.moon, 'Dark mode', '', `<button class="toggle ${theme.patientDark ? 'on' : ''}" data-act="toggleDark" role="switch" aria-checked="${!!theme.patientDark}" aria-label="Dark mode"></button>`)}
+      <div class="sectitle">General</div>
+      ${(() => { const ds = assignedDevices(), n = ds.length;
+        return row(I.bt, 'My devices', n ? `${n} assigned device${n === 1 ? '' : 's'}` : 'No devices assigned').replace('class="setrow"', 'class="setrow" data-go="devices" role="button" tabindex="0" style="cursor:pointer"'); })()}
+      ${row(I.help, 'Help & support', '').replace('class="setrow"', 'class="setrow" data-go="help" role="button" tabindex="0" style="cursor:pointer"')}
+      ${row(I.logout, '<span style="color:var(--danger)">Log out</span>', '', '').replace('class="setrow"', 'class="setrow" data-act="logout" style="cursor:pointer"')}
+      <div class="small center" style="padding:16px">Version 2.0</div>`;
+  },
+  help() {
+    return `${titlebar('Help & support', 'settings')}
+      <div class="pad">
+        <div class="helpcard">
+          <b>Help with the app or your devices</b>
+          <p>Call ${SUPPORT.name} for help signing in, pairing a device, or sending readings.</p>
+          <a class="btn block" href="tel:${SUPPORT.tel}" data-act="callSupport">Call ${SUPPORT.phone}</a>
+        </div>
+        <div class="emerg" style="border-radius:var(--radius)">${I.warn} If this is a medical emergency, call 911.</div>
+      </div>`;
+  },
+  devices() {
+    const ds = assignedDevices();
+    return `${titlebar('My devices', 'settings')}
+      <div class="pad">
+        <p class="sub" style="margin-top:0">Devices assigned by your care team.</p>
+        ${ds.length ? ds.map(({ D, v }) => {
+          const name = D.label, paired = isPaired(D), busy = state.pairing === pairKey(D);
+          return `<div class="devrow" style="--vc:var(--v-${v.id})"><span class="vicon">${I[v.id]}</span>
+            <div class="dm"><b>${name}</b>${D.via ? `<small>Connects your ${D.meter}</small>` : ''}
+              <small class="dstat ${D.noPair ? '' : paired ? 'ok' : 'no'}">${D.noPair ? 'No pairing needed' : busy ? 'Pairing…' : paired ? 'Paired' : 'Not paired'}</small></div>
+            ${D.noPair ? '' : `<button class="devbtn ${paired ? 'ghost' : ''}" data-act="${paired ? 'unpairDev' : 'pairDev'}" data-p="${esc(pairKey(D))}" ${busy ? 'disabled' : ''}>${paired ? 'Unpair' : 'Pair'}</button>`}</div>`;
+        }).join('') : '<p class="sub">No devices are assigned to you. Your care team will set this up.</p>'}
+      </div>`;
+  },
+};
+
+// Step 0 = survey, then one step per vital in the session queue.
+function sessionBar(step) {
+  const steps = [['Survey', 'var(--accent)'], ...state.session.queue.map(id => [VMAP[id].name, `var(--v-${id})`])];
+  return `<div class="sbar"><div class="sbar-t"><b>Step ${step + 1} of ${steps.length}</b><span>${steps[step][0]}</span></div>
+    <div class="sbar-segs">${steps.map((s, k) => `<i class="${k < step ? 'done' : k === step ? 'on' : ''}" style="--sc:${s[1]}" title="${s[0]}"></i>`).join('')}</div></div>`;
+}
+
+function videoList(q) {
+  return VIDEOS.map((v, i) => [v, i]).filter(([v]) => (v[0] + v[1]).toLowerCase().includes(q.toLowerCase()))
+    .map(([v, i]) => `<button class="vid" data-go="video" data-p="${i}"><div class="thumb" style="background:linear-gradient(135deg, ${v[2][0]}, ${v[2][1]})">
+      <span class="em">${v[3]}</span><span class="play">${I.play}</span><span class="dur">${v[4]}</span></div>
+      <div class="info"><b>${v[0]}</b><p>${v[1]}</p></div></button>`).join('') || '<p class="sub">No videos found.</p>';
+}
+
+function chart(data, series) {
+  const W = 320, H = 170, L = 34, R = 8, T = 10, B = 24;
+  const all = series.flatMap(s => data.map(r => r[s[0]]));
+  let mn = Math.min(...all), mx = Math.max(...all); const padv = (mx - mn) * 0.15 || 1; mn -= padv; mx += padv;
+  const x = i => L + (data.length === 1 ? 0 : i * (W - L - R) / (data.length - 1));
+  const y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4, yy = y(v); g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${L - 6}" y="${yy + 3}" text-anchor="end" font-size="12.5" fill="currentColor" fill-opacity=".8">${v.toFixed(mx - mn < 10 ? 1 : 0)}</text>`; }
+  [0, Math.floor((data.length - 1) / 2), data.length - 1].forEach(i => g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12.5" fill="currentColor" fill-opacity=".8">${shortDate(data[i].day || data[i].t)}</text>`);
+  series.forEach(([k, , c, dashed]) => {
+    const pts = data.map((r, i) => `${x(i)},${y(r[k])}`).join(' ');
+    g += `<polyline points="${pts}" fill="none" style="stroke:${c}" stroke-width="2.2"${dashed ? ' stroke-dasharray="5 4"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (data.length <= 14) g += data.map((r, i) => `<circle cx="${x(i)}" cy="${y(r[k])}" r="3" style="fill:var(--surface);stroke:${c}" stroke-width="2"/>`).join('');
+  });
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+/* ===================== Router & events ===================== */
+function finishSession() { state.session.active = false; state.session.paused = false; state.sessionDone = true; go('sessionComplete'); }
+// Leaving the session flow (back arrow, nav, etc.) cancels an unfinished session.
+function go(screen, p) {
+  if (OPTIONAL_TABS.includes(TAB_OF[screen]) && !featOn(TAB_OF[screen])) screen = 'home'; // tab turned off
+  // leaving a session early pauses it; Home then offers Resume Session
+  if (state.session.active && !['survey', 'entry'].includes(screen)) { state.session.active = false; state.session.paused = true; toast('Session paused. Tap Resume Session on Home to continue.'); }
+  hideLauncher(); // opening any screen brings the app to the front
+  if (screen !== 'register') hideSms();
+  // a reading is either device-reported or self-reported, never a mix
+  if (screen === 'entry') state.entry = null;
+  state.screen = screen; state.params = p != null ? { p } : {}; render(); $('#screen').scrollTop = 0; }
+function render() {
+  const sc = $('#screen'); sc.innerHTML = screens[state.screen]();
+  const tab = TAB_OF[state.screen];
+  const nav = $('#nav'); nav.classList.toggle('hidden', !tab);
+  nav.innerHTML = TABS.filter(([id]) => !OPTIONAL_TABS.includes(id) || featOn(id)).map(([id, l, ic]) => `<button class="${id === tab ? 'active' : ''}" data-go="${id}">${ic}<span>${l}</span></button>`).join('');
+  if (state.screen === 'login') setupPins('.pins input', attemptLogin);
+  if (state.screen === 'register') setupRegInputs();
+  if (state.screen === 'conversation') { const c = $('#chat'); sc.scrollTop = sc.scrollHeight; }
+  if (editMode) sc.querySelectorAll('h1,h2,h3,b,p,span,label,.name,.q,.t,.link,.btn,.opt').forEach(e => e.contentEditable = 'true');
+  sc.classList.toggle('editing', editMode);
+  updateRef(); syncScreenSelect(); updateCtrl();
+}
+// Six single-digit boxes; typing or pasting spreads digits across them.
+function setupPins(selector, onComplete, onChange) {
+  const ins = [...document.querySelectorAll(selector)];
+  const val = () => ins.map(x => x.value).join('');
+  ins.forEach((inp, i) => {
+    inp.addEventListener('input', () => {
+      const digits = inp.value.replace(/\D/g, '');
+      inp.value = '';
+      [...digits].forEach((d, k) => { if (ins[i + k]) ins[i + k].value = d; });
+      const next = ins[Math.min(i + digits.length, 5)];
+      if (digits) next.focus();
+      onChange?.(val());
+      if (ins.every(x => x.value)) setTimeout(() => onComplete?.(val()), 250);
+    });
+    inp.addEventListener('keydown', e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) { ins[i - 1].value = ''; ins[i - 1].focus(); onChange?.(val()); } });
+  });
+  return ins;
+}
+function setupRegInputs() {
+  const R = state.reg;
+  if (R.step === 3) {
+    const ins = setupPins('.otp input', null, v => {
+      R.entered = v; const b = document.querySelector('[data-act=verify]'); if (b) b.disabled = v.length !== 6;
+    });
+    [...R.entered].forEach((d, k) => ins[k].value = d);
+  }
+  if (R.step === 4 && R.pinStage) {
+    const ins = setupPins('.otp input', pin => {
+      if (R.pinStage === 'create') { R.pin = pin; R.pinStage = 'confirm'; R.error = ''; render(); }
+      else if (pin === R.pin) completeRegistration();
+      else { R.pinStage = 'create'; R.pin = ''; R.error = "PINs didn't match. Please create your PIN again."; render(); }
+    });
+    ins[0].focus();
+  }
+}
+function fillOtp(code) {
+  const R = state.reg; R.entered = code; R.error = ''; hideSms();
+  if (state.screen === 'register' && R.step === 3) render();
+}
+function sendOtp() {
+  const R = state.reg;
+  R.code = String(Math.floor(100000 + Math.random() * 900000)); R.entered = ''; R.error = ''; R.smsArrived = false;
+  hideSms(); render();
+  if (R.method === 'sms') setTimeout(() => { if (state.screen === 'register' && R.step === 3 && R.method === 'sms') showSms(R.code); }, 1400);
+  else toast(R.method === 'call' ? 'Calling (555) ***-0142…' : 'Code sent to v...n@example.com');
+}
+// Simulated incoming text, shown as a heads-up notification at the top of the phone.
+function showSms(code) {
+  hideSms(); state.reg.smsArrived = true; render();
+  const n = document.createElement('div'); n.className = 'sms'; n.id = 'sms';
+  n.innerHTML = `<span class="sms-ic">${I.msg}</span><div class="sms-b"><div class="sms-h"><b>Messages</b><span>now</span></div>
+    <div class="sms-from">72273</div><div>Your CareConsole verification code is <b>${code}</b>. Don't share this code with anyone. It expires in 10 minutes.</div>
+    <div class="sms-act">Tap to copy code</div></div>`;
+  n.onclick = () => fillOtp(code);
+  $('#phone').appendChild(n);
+  requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('show')));
+  n._t = setTimeout(() => n.classList.remove('show'), 9000);
+}
+function hideSms() { const n = $('#sms'); if (n) { clearTimeout(n._t); n.remove(); } }
+// Session reminder push notification (scheduled by the clinician; triggered from the control panel).
+function showSessionReminder() {
+  hideSms();
+  const [h, m] = (theme.sessionTime || '09:00').split(':').map(Number), when = `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  const n = document.createElement('div'); n.className = 'sms push'; n.id = 'sms'; n.setAttribute('role', 'alert');
+  n.innerHTML = `<span class="sms-ic">${I.bell}</span><div class="sms-b"><div class="sms-h"><b>CareConsole</b><span>now</span></div>
+    <div class="sms-from">Time for your session</div><div>Your daily session is scheduled for ${when}. Tap to start.</div></div>`;
+  // tapping opens the app: login first if the patient isn't signed in
+  n.onclick = () => { hideSms(); go(['terms', 'welcome', 'register', 'login'].includes(state.screen) ? 'login' : 'home'); };
+  $('#phone').appendChild(n);
+  requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('show')));
+  n._t = setTimeout(() => n.classList.remove('show'), 10000);
+}
+function showBioSheet(onDone = completeRegistration) {
+  const o = $('#overlay');
+  o.innerHTML = `<div class="modal-back sheet-back"><div class="sheet">
+    <h3>Set up biometric login</h3><p class="sub">Touch the fingerprint sensor to confirm it's you.</p>
+    <button class="fp" data-b="scan" aria-label="Simulate fingerprint">${I.finger}</button>
+    <div class="small" id="fpMsg">Mockup: tap the fingerprint</div>
+    <button class="link" data-b="cancel" style="margin-top:14px">Cancel</button></div></div>`;
+  o.querySelector('.sheet-back').onclick = e => {
+    const b = e.target.closest('[data-b]');
+    if (e.target.classList.contains('sheet-back') || b?.dataset.b === 'cancel') { o.innerHTML = ''; return; }
+    if (b?.dataset.b === 'scan') {
+      b.classList.add('ok'); b.innerHTML = I.check; $('#fpMsg').textContent = 'Fingerprint recognized';
+      setTimeout(() => { o.innerHTML = ''; onDone(); }, 800);
+    }
+  };
+}
+// Settings → switch to PIN: create and confirm a new 6-digit PIN in a bottom sheet.
+function showPinSheet(onDone) {
+  const o = $('#overlay'); let first = null;
+  const draw = (err = '') => {
+    o.innerHTML = `<div class="modal-back sheet-back"><div class="sheet">
+      <h3>${first ? 'Confirm your PIN' : 'Create a 6-digit PIN'}</h3><p class="sub">${first ? 'Enter the same PIN again.' : 'You will use this PIN to log in.'}</p>
+      <div class="pins sheet-pins">${'<input inputmode="numeric" aria-label="PIN digit">'.repeat(6)}</div>
+      ${err ? `<div class="small" style="color:var(--danger)">${err}</div>` : ''}
+      <button class="link" data-b="cancel" style="margin-top:14px">Cancel</button></div></div>`;
+    o.querySelector('.sheet-back').onclick = e => { if (e.target.classList.contains('sheet-back') || e.target.closest('[data-b=cancel]')) o.innerHTML = ''; };
+    const ins = setupPins('.sheet-pins input', pin => {
+      if (!first) { first = pin; draw(); }
+      else if (pin === first) { o.innerHTML = ''; onDone(); }
+      else { first = null; draw("PINs didn't match. Please try again."); }
+    });
+    ins[0].focus();
+  };
+  draw();
+}
+function setLoginMethod(m) {
+  if (m === state.loginMethod) return;
+  const done = () => { state.loginMethod = m; render(); toast(m === 'bio' ? 'You will now log in with your fingerprint' : 'You will now log in with your PIN'); };
+  if (m === 'bio') showBioSheet(done); else showPinSheet(done);
+}
+function completeRegistration() {
+  const R = state.reg;
+  state.loginMethod = R.login; // PIN or biometric, never both
+  if (R.details.first) { theme.userName = R.details.first; syncPanel(); }
+  state.sessionDone = false; go('home'); toast('Welcome to CareConsole!');
+}
+
+const actions = {
+  forgot: () => showForgotPin(),
+  bioLogin: el => {
+    if (!state.enrolled) return attemptLogin();
+    el.classList.add('ok'); el.innerHTML = I.check; $('#fpLoginMsg').textContent = 'Fingerprint recognized';
+    setTimeout(() => { if (state.screen === 'login') attemptLogin(); }, 600);
+  },
+  loginMethod: (el, p) => setLoginMethod(p),
+  resumeSession: () => {
+    const S = state.session; S.active = true; S.paused = false;
+    if (S.stage === 'survey') go('survey'); else if (S.idx < S.queue.length) go('entry', S.queue[S.idx]); else finishSession();
+  },
+  startSession: () => {
+    state.session = { active: true, paused: false, stage: 'survey', idx: 0, queue: VITALS.filter(v => theme.vitalsShown[v.id]).map(v => v.id) };
+    state.survey = { i: 0, answers: [] }; go('survey');
+  },
+  openVital: (el, p) => { if (canTakeVital(p)) go('entry', p); else showSessionModal(); },
+  logout: () => { state.sessionDone = false; go('login'); },
+  // ---- registration ----
+  termsTab: (el, p) => { state.terms.tab = p; render(); },
+  termsAgree: () => { state.terms.agreed = !state.terms.agreed; render(); },
+  termsAccept: () => go('welcome'),
+  regStart: () => { state.reg = newReg(); go('register'); },
+  regBack: () => { const R = state.reg; if (R.step === 1) return go('welcome'); R.step--; R.error = ''; hideSms(); render(); },
+  regCancel: () => { state.reg = newReg(); hideSms(); go('welcome'); },
+  reg1Next: () => {
+    // Identity check is simulated: any details (even blank) "match" a patient record.
+    const R = state.reg; document.querySelectorAll('[data-r]').forEach(i => R.details[i.dataset.r] = i.value.trim());
+    R.busy = true; render();
+    setTimeout(() => { R.busy = false; R.step = 2; if (state.screen === 'register') render(); }, 900);
+  },
+  pickMethod: (el, p) => { state.reg.method = p; render(); },
+  sendCode: () => { const R = state.reg; R.step = 3; sendOtp(); },
+  resendCode: () => { sendOtp(); toast('A new code is on its way'); },
+  tryAnother: () => { const R = state.reg; R.step = 2; R.error = ''; hideSms(); render(); },
+  autofill: () => fillOtp(state.reg.code),
+  verify: () => {
+    const R = state.reg;
+    // SMS is simulated end to end, so it checks the code that was "texted". Call/email accept any 6 digits.
+    if (R.method === 'sms' && R.entered !== R.code) { R.error = "That code doesn't match. Check your text message and try again."; R.entered = ''; render(); return; }
+    hideSms(); R.step = 4; R.error = ''; render();
+  },
+  pickLogin: (el, p) => { state.reg.login = p; render(); },
+  regFinish: () => { if (state.reg.login === 'bio') showBioSheet(); else { state.reg.pinStage = 'create'; state.reg.error = ''; render(); } },
+  pinBack: () => { Object.assign(state.reg, { pinStage: null, pin: '', error: '' }); render(); },
+  tg: el => el.classList.toggle('on'),
+  toggle: (el, p) => { state.toggles[p] = !state.toggles[p]; el.classList.toggle('on'); },
+  toggleDark: () => { theme.patientDark = !theme.patientDark; saveTheme(); applyTheme(); render(); },
+  answer: (el, p) => { state.survey.answers[state.survey.i] = +p; render(); },
+  sPrev: () => { state.survey.i--; render(); },
+  sNext: () => { if (state.survey.i < SURVEY.length - 1) { state.survey.i++; render(); } else {
+    state.survey = { i: 0, answers: [] };
+    if (!state.session.active) return go('surveyDone');
+    state.session.stage = 'vitals';
+    if (state.session.queue.length) go('entry', state.session.queue[0]); else finishSession();
+  } },
+  pickVital: (el, p) => { state.readVital = p; state.params = {}; render(); },
+  range: (el, p) => { state.range = +p; state.params = {}; render(); },
+  clearNotif: () => { state.notifCount = 0; render(); },
+  pairDevice: (el, p) => {
+    const E = state.entry; if (E.pairing) return;
+    const v = VMAP[p], D = v.devices.find(d => d.server === readingMethod(v));
+    E.pairing = true; render();
+    setTimeout(() => {
+      E.pairing = false;
+      if (state.pairFail) E.pairFailed = true;   // simulated from the control panel
+      else { state.paired[pairKey(D)] = true; toast(`${D.label} paired`); }
+      if (state.screen === 'entry') render();
+    }, 1600); },
+  retryPair: () => { state.entry.pairFailed = false; render(); },
+  // My devices: pair shows the model's first-time steps in a sheet; unpair asks to confirm
+  pairDev: (el, p) => {
+    const { D } = assignedDevices().find(x => pairKey(x.D) === p);
+    const o = $('#overlay'), name = D.label;
+    o.innerHTML = `<div class="modal-back sheet-back"><div class="sheet" style="text-align:left">
+      <h3>Pair your ${name}</h3><div class="howto" style="--vc:var(--accent)"><ol>${(D.pair || []).map(s => `<li>${s}</li>`).join('')}</ol></div>
+      <button class="btn block" data-b="go">Pair</button><button class="link" data-b="cancel" style="margin-top:12px;width:100%">Cancel</button></div></div>`;
+    o.querySelector('.sheet-back').onclick = e => {
+      const b = e.target.closest('[data-b]');
+      if (e.target.classList.contains('sheet-back') || b?.dataset.b === 'cancel') { o.innerHTML = ''; return; }
+      if (b?.dataset.b === 'go') {
+        o.innerHTML = ''; state.pairing = p; render();
+        setTimeout(() => {
+          state.pairing = null;
+          if (state.pairFail) { render(); return showPairFailed(D, () => actions.pairDev(null, p)); }
+          state.paired[p] = true; toast(`${name} paired`); render();
+        }, 1600);
+      }
+    };
+  },
+  unpairDev: (el, p) => {
+    const { D } = assignedDevices().find(x => pairKey(x.D) === p);
+    const o = $('#overlay'), name = D.label;
+    o.innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle">
+      <h3 id="mTitle">Unpair ${name}?</h3><p>You will need to pair it again before it can send readings.</p>
+      <button class="btn block" data-m="yes">Unpair</button><button class="link" data-m="close" style="margin-top:10px">Cancel</button></div></div>`;
+    o.querySelector('.modal-back').onclick = e => {
+      const b = e.target.closest('[data-m]');
+      if (e.target.classList.contains('modal-back') || b) o.innerHTML = '';
+      if (b?.dataset.m === 'yes') { state.paired[p] = false; toast(`${name} unpaired`); render(); }
+    };
+  },
+  // the mockup can't place calls; stand in for the phone's dialer opening
+  callSupport: () => toast(`Calling ${SUPPORT.name}: ${SUPPORT.phone}`),
+  retryListen: () => { state.entry.failed = false; render(); },
+  pickScale: (el, p) => { state.entry.scale = +p; render(); },
+  saveReading: (el, p) => {
+    const v = VMAP[p], E = state.entry, r = { t: new Date(), src: E.src, ...(E.device ? { device: E.device } : {}) }; let ok = true;
+    if (E.src === 'device') { if (!E.vals) return; v.fields.forEach(([k]) => r[k] = E.vals[k]); }
+    else if (v.scale) { if (E.scale == null) return; r.v = E.scale; }
+    else { const vals = validateManual(v); if (!vals) return; Object.assign(r, vals); }
+    if (!ok) { toast('Please fill in all values'); return; }
+    const h = state.history[p];
+    if (v.daily) {
+      // a daily total covers yesterday; re-syncing the same day replaces it
+      r.day = yesterday();
+      const i = h.findIndex(x => x.day.getTime() === r.day.getTime());
+      if (i >= 0) h[i] = r; else h.push(r);
+    } else if (E.batch) {
+      // stored meter readings keep their own times; all go into history, oldest first
+      E.batch.forEach(b => h.push({ ...b, src: 'device', device: E.device }));
+    } else h.push(r);
+    toast(E.batch?.length > 1 ? `${E.batch.length} ${v.name.toLowerCase()} readings saved` : `${v.name} reading saved`);
+    const S = state.session;
+    if (!S.active) return go('home');
+    S.idx++;
+    if (S.idx < S.queue.length) go('entry', S.queue[S.idx]); else finishSession();
+  },
+  call: () => showCall(),
+};
+document.getElementById('phone').addEventListener('click', e => {
+  if (editMode && e.target.isContentEditable) return;
+  const a = e.target.closest('[data-act]'); if (a && a.tagName !== 'FORM' && a.tagName !== 'INPUT') { e.preventDefault(); actions[a.dataset.act]?.(a, a.dataset.p); return; }
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.p); }
+});
+document.getElementById('phone').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, inp = f.querySelector('input'), text = inp.value.trim(); if (!text) return;
+  const th = THREADS.find(x => x.id === f.dataset.p); const now = new Date(); let h = now.getHours();
+  const tm = `${h % 12 || 12}:${pad2(now.getMinutes())} ${h >= 12 ? 'PM' : 'AM'}`;
+  th.msgs.push({ me: true, text, t: tm }); render();
+  setTimeout(() => { if (state.screen === 'conversation') { th.msgs.push({ me: false, text: 'Thanks for letting me know. I\'ll review your latest readings and follow up shortly.', t: tm }); render(); } }, 1500);
+});
+document.getElementById('phone').addEventListener('input', e => {
+  if (e.target.dataset.act === 'searchVid') $('#vids').innerHTML = videoList(e.target.value);
+});
+
+function showSessionModal() {
+  const o = $('#overlay');
+  o.innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle">
+    <div class="micon">${I.warn}</div>
+    <h3 id="mTitle">Session not completed</h3>
+    <p>You must first complete your session before taking a reading.</p>
+    <button class="btn block" data-m="start">${state.session.paused ? 'Resume Session' : 'Start Session'}</button>
+    <button class="link" data-m="close" style="margin-top:10px">Not now</button></div></div>`;
+  o.querySelector('.modal-back').onclick = e => {
+    const b = e.target.closest('[data-m]');
+    if (e.target.classList.contains('modal-back') || b) o.innerHTML = '';
+    if (b && b.dataset.m === 'start') (state.session.paused ? actions.resumeSession : actions.startSession)();
+  };
+}
+// Login (PIN or fingerprint) is refused when the server marks the patient disenrolled.
+function attemptLogin() {
+  if (state.enrolled) { state.loggedOut = null; return go('home'); }
+  document.querySelectorAll('.pins input').forEach(i => i.value = '');
+  const o = $('#overlay');
+  o.innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle" aria-describedby="mBody">
+    <div class="micon">${I.warn}</div>
+    <h3 id="mTitle">No longer enrolled</h3>
+    <p id="mBody">You are no longer enrolled in this program. Please contact your care coordinator.</p>
+    <button class="btn block" data-m="close">OK</button></div></div>`;
+  o.querySelector('.modal-back').onclick = e => {
+    if (e.target.classList.contains('modal-back') || e.target.closest('[data-m]')) { o.innerHTML = ''; document.querySelector('.pins input')?.focus(); }
+  };
+  o.querySelector('[data-m]').focus();
+}
+
+/* ===================== Phone system navigation (Android / iOS) ===================== */
+const isIOS = () => theme.platform === 'ios';
+function hideLauncher() { $('#launcher').hidden = true; }
+function showLauncher(kind) {
+  const L = $('#launcher'), now = new Date(), ios = isIOS();
+  L.className = `launcher ${kind} ${ios ? `ios-${kind}` : ''}`; L.hidden = false;
+  const icon = ([n, c, g]) => `<button class="app" data-launch="none"><i style="background:${c}">${g}</i><span>${n}</span></button>`;
+  const ccIcon = `<button class="app" data-launch="app"><i style="background:#fff"><img src="${LOGO_SRC}" alt="" style="width:44px"></i><span>CareConsole</span></button>`;
+  if (ios) {
+    L.innerHTML = kind === 'home'
+      ? `<div class="apps">${[['Calendar', '#fff;color:#e53935', now.getDate()], ['Photos', '#ffb300', '✿'], ['Camera', '#8e8e93', '◉'], ['Weather', '#2f80ed', '☀'], ['Health', '#fff;color:#ff2d55', '♥'], ['Settings', '#8e8e93', '⚙']].map(icon).join('')}${ccIcon}</div>
+         <div class="dock">${[['Phone', '#34c759', '✆'], ['Safari', '#0a84ff', '◎'], ['Messages', '#34c759', '✉'], ['Music', '#fa2d48', '♫']].map(icon).join('')}</div>`
+      : `<button class="card" data-launch="app"><span>CareConsole</span><span class="shot"><img src="${LOGO_SRC}" alt=""></span></button>`;
+    return;
+  }
+  L.innerHTML = kind === 'home'
+    ? `<div><div class="clock">${$("#clock").textContent}</div><div class="date">${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div></div>
+       <div class="apps">${[['Phone', '#34a853', '✆'], ['Messages', '#1a73e8', '✉'], ['Camera', '#5f6368', '◉'], ['Chrome', '#fbbc04', '◎']].map(([n, c, g]) => `<button class="app" data-launch="none"><i style="background:${c}">${g}</i>${n}</button>`).join('')}
+         <button class="app" data-launch="app"><i style="background:#fff"><img src="${LOGO_SRC}" alt="" style="width:44px"></i>CareConsole</button></div>`
+    : `<button class="card" data-launch="app"><span>CareConsole</span><span class="shot"><img src="${LOGO_SRC}" alt=""></span></button>`;
+}
+function systemBack() {
+  const L = $('#launcher');
+  if (!L.hidden) { if (L.classList.contains('recents')) hideLauncher(); return; }
+  const o = $('#overlay');
+  if (o.innerHTML.trim()) { o.innerHTML = ''; return; }          // close a sheet, popup or call
+  if ($('#sms')) { hideSms(); return; }                          // dismiss a heads-up notification
+  const back = document.querySelector('#screen [aria-label="Back"]');
+  if (back) return back.click();                                 // same as the screen's own back arrow
+  if (TAB_OF[state.screen] && state.screen !== 'home') return go('home');
+  if (!isIOS()) showLauncher('home');                            // Android: back from a root screen leaves the app
+}
+// iOS home indicator: tap = Home, double-tap = app switcher (stands in for swipe up / swipe up and hold)
+let homebarTimer = null;
+document.getElementById('homebar').addEventListener('click', () => {
+  if (homebarTimer) { clearTimeout(homebarTimer); homebarTimer = null; showLauncher('recents'); return; }
+  homebarTimer = setTimeout(() => { homebarTimer = null; const L = $('#launcher'); if (L.hidden || L.classList.contains('recents')) showLauncher('home'); }, 260);
+});
+// iOS edge swipe: drag right from the left edge to go back within the app
+(() => {
+  const edge = document.getElementById('swipeEdge'); let x0 = null;
+  edge.addEventListener('pointerdown', e => { x0 = e.clientX; edge.setPointerCapture(e.pointerId); });
+  edge.addEventListener('pointerup', e => {
+    if (x0 != null && e.clientX - x0 > 60 && $('#launcher').hidden) systemBack();
+    x0 = null;
+  });
+})();
+document.getElementById('sysnav').addEventListener('click', e => {
+  const b = e.target.closest('[data-sys]'); if (!b) return;
+  if (b.dataset.sys === 'back') systemBack();
+  else if (b.dataset.sys === 'home') showLauncher('home');
+  else { const L = $('#launcher'); if (!L.hidden && L.classList.contains('recents')) hideLauncher(); else showLauncher('recents'); }
+});
+document.getElementById('launcher').addEventListener('click', e => {
+  const b = e.target.closest('[data-launch]');
+  if (b?.dataset.launch === 'app') hideLauncher();                // the app resumes where the patient left it
+  else if (!b && e.target.id === 'launcher' && e.target.classList.contains('recents')) showLauncher('home');
+});
+function showCall() {
+  const o = $('#overlay');
+  o.innerHTML = `<div class="call"><div class="small" style="color:#9fb4cc">MyCare Video Visit</div><div class="av">SN</div>
+    <h2 style="margin:0 0 6px">Nurse Sarah Nguyen</h2><div style="color:#9fb4cc">is calling you…</div>
+    <div class="acts"><button style="background:#e53935" data-c="end">${I.phoneDown}</button><button style="background:#2e9e5b" data-c="accept">${I.video}</button></div></div>`;
+  o.querySelector('.call').onclick = e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'end') { o.innerHTML = ''; return; }
+    o.innerHTML = `<div class="call" style="background:linear-gradient(160deg,#28384d,#111a25);padding-top:40px"><div class="self">You</div>
+      <div class="av" style="animation:none;margin-top:120px">SN</div><h2 style="margin:0">Nurse Sarah Nguyen</h2><div style="color:#9fb4cc" id="ctimer">00:00</div>
+      <div class="acts"><button style="background:#e53935" data-c="end">${I.phoneDown}</button></div></div>`;
+    let s = 0; const tmr = setInterval(() => { const el = $('#ctimer'); if (!el) return clearInterval(tmr); s++; el.textContent = `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; }, 1000);
+    o.querySelector('.call').onclick = e2 => { if (e2.target.closest('[data-c]')) { clearInterval(tmr); o.innerHTML = ''; } };
+  };
+}
+
+/* ===================== Reference screenshots ===================== */
+const REF = {
+  login: 'DiMxAI6mPH5NmSbmJJeR1fm2fKP6vH4utpM64zG7e5NTnxdc-Z4NTG0iV2HZTaLiFSoCibXiJG-t2q5YJ2sfbg',
+  register: 'SZz4Bn70Z_fUGKe9trtjuO-CsPC9NRCRO-8qciXoOpSURGtS5DlEF4qW_-Qa928p7s0SBN6d7zgvkvtJ-7-r_cU',
+  home: 't_ZcYrdwmmwsk1Q3uLbzQS3TXyud8LtKBtYzReDvYy_tslMsTYfilj_KlUpreOJVt2WEzK6TU9F9ocvEds8VGIk',
+  survey: 'cnl_O6JqROg1f-Ja4mPTZWZDc-Rq-fjrXQIu7tZmZ63k3PVlgq3ky7Ctom9rRemG-Rcue0SSmyXVJ7F0PP8ryQ',
+  education: 'p8PSlzzg875j3zrK2lYX10Fnf0hXyHkeT1Voi8vDnaeh34KCsKm4etzz1hHyY0473oM5gg2cZWXjvd5dEaOvpA',
+  conversation: 'nnw1oVj_IWY_EdeDvEWFYQoMV5VS6yelYaHS___TwhtnY-K8ncJXNdTGgnj7q8MHA6eOoykDWHmV-OCLcnt515E',
+};
+function updateRef() {
+  const w = $('#refWrap'); const id = REF[state.screen];
+  w.classList.toggle('show', !!theme.showRef);
+  if (!theme.showRef) return;
+  if (id) { $('#refImg').style.display = ''; $('#refImg').src = `https://play-lh.googleusercontent.com/${id}=h1600`; $('#refCap').textContent = 'Current app (Play Store screenshot)'; }
+  else { $('#refImg').style.display = 'none'; $('#refCap').textContent = 'No Play Store screenshot for this screen'; }
+}
+
+/* ===================== Contrast checker ===================== */
+function lum(hex) { const c = hex.replace('#', '').match(/../g).map(h => parseInt(h, 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); }
+function updateContrast() {
+  const el = $('#contrast'); if (!el) return; const t = theme;
+  const pairs = [['Body text on background', t.text, t.bg], ['Secondary text on cards', t.muted, t.surface], ['Button text on primary', '#ffffff', t.primary], ['Accent on background', t.accent, t.bg],
+    ['Blood Pressure title', t.vbp, t.surface], ['Body Weight title', t.vweight, t.surface], ['Glucose title', t.vglucose, t.surface]];
+  el.innerHTML = pairs.map(([n, a, b]) => { const r = ratio(a, b); return `<div class="row"><span>${n}</span><span class="${r >= 4.5 ? 'ok' : 'bad'}">${r.toFixed(1)}:1 ${r >= 4.5 ? 'AA ✓' : '✗'}</span></div>`; }).join('');
+}
+
+/* ===================== Control panel ===================== */
+let editMode = false;
+const SCREEN_LIST = [['terms', 'First launch: Terms'], ['welcome', 'First launch: Welcome'], ['register', 'Registration (4 steps)'], ['login', 'Login (current, returning user)'],['home', 'Home / Vitals'], ['entry', 'Take a reading'], ['readings', 'Readings & trends'], ['messages', 'Messages list'], ['conversation', 'Conversation'], ['survey', 'Survey'], ['notifications', 'Notifications'], ['settings', 'Settings']];
+function C(type, key, label, extra = {}) { return { type, key, label, ...extra }; }
+const SECTIONS = [
+  ['Device & view', true, [
+    C('select', 'device', 'Device', { opts: [['phone', 'Phone'], ['tablet', 'Tablet'], ['noframe', 'No frame']] }),
+    C('range', 'zoom', 'Zoom %', { min: 50, max: 130 }), C('check', 'showRef', 'Show original screenshot beside it'),
+    C('buttons', null, null, { buttons: [['Edit text on screen', null, 'edit'], ['Show tap targets', null, 'tap']] }),
+    C('hint', null, 'Tip: "Edit text" lets you click any label and retype it — edits reset when you change screens.'),
+  ]],
+  ['Presets', true, [C('presets')]],
+  ['Brand colors', false, [
+    C('color', 'primary', 'Primary (nav, buttons)'), C('color', 'accent', 'Accent (titles, links)'), C('color', 'danger', 'Alert / badge'), C('color', 'stepper', 'Registration stepper'),
+    C('color', 'headerBg', 'Header background'), C('color', 'headerFg', 'Header icons/text'),
+    C('select', 'headerStyle', 'Header style', { opts: [['white', 'Light'], ['primary', 'Colored']] }),
+  ]],
+  ['Surfaces & text', false, [
+    C('color', 'bg', 'Page background'), C('color', 'surface', 'Card background'), C('color', 'text', 'Text'), C('color', 'muted', 'Secondary text'),
+    C('color', 'border', 'Borders'), C('color', 'banner', 'Info banner'), C('color', 'navBg', 'Bottom nav background'), C('color', 'navActive', 'Nav active highlight'),
+    C('color', 'bubbleMe', 'My chat bubble'), C('check', 'dark', 'Dark-mode tweaks'),
+  ]],
+  ['Vital colors', false, VITALS.map(v => C('color', 'v' + v.id, v.name))],
+  ['Typography', false, [
+    C('select', 'font', 'Font', { opts: Object.keys(FONTS).map(f => [f, f]) }), C('range', 'fs', 'Base size (px)', { min: 12, max: 20 }),
+    C('range', 'titleWeight', 'Card title weight', { min: 400, max: 800, step: 100 }),
+  ]],
+  ['Shape & spacing', false, [
+    C('range', 'radius', 'Card corner radius', { min: 0, max: 28 }), C('range', 'inputRadius', 'Button/input radius', { min: 0, max: 28 }),
+    C('range', 'cardBorder', 'Card border width', { min: 0, max: 3 }), C('range', 'shadow', 'Shadow strength', { min: 0, max: 3 }),
+    C('range', 'gap', 'Card spacing', { min: 4, max: 24 }),
+  ]],
+  ['Layout', false, [
+    C('select', 'cardStyle', 'Vital card style', { opts: [['outlined', 'Outlined (current)'], ['elevated', 'Elevated'], ['tinted', 'Tinted'], ['accent', 'Accent strip']] }),
+    C('select', 'homeLayout', 'Home layout', { opts: [['list', 'List'], ['grid', '2-column grid']] }),
+    C('select', 'navStyle', 'Nav active style', { opts: [['bg', 'Shaded cell (current)'], ['pill', 'Pill'], ['underline', 'Top bar']] }),
+    C('check', 'navLabels', 'Show nav labels'), C('check', 'showStatus', 'Show "In range" status chips'),
+  ]],
+  ['Content', false, [
+    C('text', 'userName', 'Patient name'), C('text', 'greeting', 'Greeting ({name})'), C('text', 'subGreeting', 'Sub-greeting'),
+  ]],
+  ['Accessibility check', false, [C('contrast'), C('hint', null, 'WCAG AA needs 4.5:1 for normal text.')]],
+  ['Save / share', false, [C('io')]],
+];
+
+function buildPanel() {
+  const P = $('#panel');
+  let h = `<header><h1>MyCare Virtual · UI Playground</h1><p>Tweak anything below — changes apply live and are saved in this browser.</p></header>`;
+  SECTIONS.forEach(([title, open, ctrls], si) => {
+    h += `<details class="sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="body">`;
+    ctrls.forEach((c, ci) => {
+      const id = `c_${si}_${ci}`;
+      if (c.type === 'color') h += `<div class="row"><label for="${id}">${c.label}</label><input type="color" id="${id}" data-k="${c.key}"></div>`;
+      else if (c.type === 'range') h += `<div class="row"><label for="${id}">${c.label}</label><span style="display:flex;gap:6px;align-items:center"><input type="range" id="${id}" data-k="${c.key}" min="${c.min}" max="${c.max}" step="${c.step || 1}"><span class="val"></span></span></div>`;
+      else if (c.type === 'select') h += `<div class="row"><label for="${id}">${c.label}</label><select id="${id}" data-k="${c.key}">${c.opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>`;
+      else if (c.type === 'check') h += `<div class="row"><label for="${id}">${c.label}</label><input type="checkbox" id="${id}" data-k="${c.key}"></div>`;
+      else if (c.type === 'text') h += `<div class="row"><label for="${id}">${c.label}</label><input type="text" id="${id}" data-k="${c.key}"></div>`;
+      else if (c.type === 'vital') h += `<div class="row"><label for="${id}">${c.label}</label><input type="checkbox" id="${id}" data-vital="${c.key}"></div>`;
+      else if (c.type === 'pre') h += `<div class="row"><label for="${id}">${c.label}</label><input type="checkbox" id="${id}" data-pre="${c.key}"></div>`;
+      else if (c.type === 'method') h += `<div class="row"><label for="${id}">${c.label}</label>${VMAP[c.key].manualOnly ? `<select id="${id}" disabled title="Self-reported only"><option>Manual only</option></select>` : `<select id="${id}" data-method="${c.key}"><option value="device">Device</option><option value="manual">Manual entry</option></select>`}</div>`;
+      else if (c.type === 'screen') h += `<div class="row"><label>Screen</label><select id="screenSel">${SCREEN_LIST.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>`;
+      else if (c.type === 'presets') h += `<div class="btns">${Object.keys(PRESETS).map(n => `<button data-preset="${n}">${n}</button>`).join('')}</div><div class="hint">Presets start from the current app's look, then apply their changes.</div>`;
+      else if (c.type === 'buttons') h += `<div class="btns">${c.buttons.map(([l, , m], k) => `<button data-btn="${si}_${ci}_${k}" ${m ? `data-mode="${m}"` : ''}>${l}</button>`).join('')}</div>`;
+      else if (c.type === 'hint') h += `<div class="hint">${c.label}</div>`;
+      else if (c.type === 'contrast') h += `<div class="contrast" id="contrast"></div>`;
+      else if (c.type === 'io') h += `<div class="btns"><button id="copyTheme">Copy theme JSON</button><button id="loadTheme">Load from box</button><button id="resetTheme">Reset to current app</button></div>
+        <textarea id="themeJson" placeholder="Paste a theme JSON here, then Load"></textarea><div class="hint">Share the JSON with your team or dev to reproduce a design.</div>`;
+    });
+    h += `</div></details>`;
+  });
+  P.innerHTML = h;
+
+  P.addEventListener('input', e => {
+    const el = e.target;
+    if (el.dataset.k) { const k = el.dataset.k; theme[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; }
+    else if (el.dataset.vital) theme.vitalsShown[el.dataset.vital] = el.checked;
+    else if (el.dataset.pre) theme.preSession[el.dataset.pre] = el.checked;
+    else if (el.dataset.method) theme.entryMethod[el.dataset.method] = el.value;
+    else return;
+    if (el.type === 'range') el.nextElementSibling.textContent = el.value;
+    saveTheme(); applyTheme(); if (['userName', 'greeting', 'subGreeting', 'cardStyle'].includes(el.dataset.k) || el.dataset.vital || el.dataset.pre || el.dataset.method) render();
+  });
+  P.addEventListener('change', e => { if (e.target.id === 'screenSel') go(e.target.value, e.target.value === 'entry' ? 'bp' : undefined); });
+  P.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.preset) { theme = deepMerge(clone(DEFAULT_THEME), clone(PRESETS[b.dataset.preset])); theme.device = currentDevice(); saveTheme(); applyTheme(); syncPanel(); render(); }
+    else if (b.dataset.mode === 'edit') { editMode = !editMode; b.classList.toggle('on', editMode); render(); }
+    else if (b.dataset.mode === 'tap') { b.classList.toggle('on', document.body.classList.toggle('tapdebug')); }
+    else if (b.dataset.btn) { const [si, ci, k] = b.dataset.btn.split('_'); SECTIONS[si][2][ci].buttons[k][1]?.(); }
+    else if (b.id === 'copyTheme') { const j = JSON.stringify(theme, null, 1); $('#themeJson').value = j; navigator.clipboard?.writeText(j); b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy theme JSON', 1200); }
+    else if (b.id === 'loadTheme') { try { theme = deepMerge(clone(DEFAULT_THEME), JSON.parse($('#themeJson').value)); saveTheme(); applyTheme(); syncPanel(); render(); } catch (err) { alert('That JSON could not be read.'); } }
+    else if (b.id === 'resetTheme') { theme = clone(DEFAULT_THEME); saveTheme(); applyTheme(); syncPanel(); render(); }
+  });
+  syncPanel();
+}
+function currentDevice() { return document.getElementById('device').classList.contains('tablet') ? 'tablet' : document.getElementById('device').classList.contains('noframe') ? 'noframe' : 'phone'; }
+function syncPanel() {
+  document.querySelectorAll('#panel [data-k]').forEach(el => {
+    const v = theme[el.dataset.k];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    if (el.type === 'range') el.nextElementSibling.textContent = v;
+  });
+  document.querySelectorAll('#panel [data-vital]').forEach(el => el.checked = !!theme.vitalsShown[el.dataset.vital]);
+  document.querySelectorAll('#panel [data-pre]').forEach(el => el.checked = !!theme.preSession[el.dataset.pre]);
+  document.querySelectorAll('#panel [data-method]').forEach(el => el.value = theme.entryMethod[el.dataset.method] || 'device');
+  syncScreenSelect(); updateContrast();
+}
+/* ===================== Control panel beside the phone (jump-to + server config) ===================== */
+function regJump(step) {
+  const R = state.reg = newReg(); R.step = step; go('register');
+  if (step === 3) sendOtp(); // simulated SMS arrives a moment later
+}
+const JUMPS = [
+  ['First launch', [
+    ['terms', 'Terms', () => { state.terms = { tab: 'terms', agreed: false }; go('terms'); }],
+    ['welcome', 'Welcome', () => go('welcome')],
+    ['reg1', '1 · Identity', () => regJump(1)], ['reg2', '2 · Contact method', () => regJump(2)],
+    ['reg3', '3 · SMS code', () => regJump(3)], ['reg4', '4 · Login setup', () => regJump(4)],
+    ['login', 'Login', () => go('login')]]],
+  ['Main app', [
+    ['home', 'Home', () => go('home')], ['readings', 'Readings', () => go('readings')], ['messages', 'Messages', () => go('messages')],
+    ['conversation', 'Conversation', () => go('conversation', 'jj')], ['notifications', 'Notifications', () => go('notifications')],
+    ['settings', 'Settings', () => go('settings')], ['devices', 'My devices', () => go('devices')], ['help', 'Help & support', () => go('help')], ['resources', 'Resources', () => go('resources')], ['call', 'Video call', () => showCall()]]],
+  ['Session', [
+    ['survey', 'Start session', () => actions.startSession()],
+    ['sessionComplete', 'Session complete', () => {
+      state.session = { active: false, paused: false, stage: 'survey', idx: 0, queue: VITALS.filter(v => theme.vitalsShown[v.id]).map(v => v.id) };
+      state.sessionDone = true; go('sessionComplete'); }]]],
+  ['Take a reading', VITALS.map(v => ['entry:' + v.id, v.name, () => go('entry', v.id)])],
+];
+const JUMP_FN = Object.fromEntries(JUMPS.flatMap(([, items]) => items.map(([k, , fn]) => [k, fn])));
+function currentJump() {
+  const s = state.screen;
+  if (s === 'register') return 'reg' + state.reg.step;
+  if (s === 'entry') return 'entry:' + (state.params.p || 'bp');
+  return s;
+}
+// Simulate the meter transmitting: only lands when the patient is on that vital's screen, paired and listening.
+function canReceive(v) {
+  const D = v.devices.find(d => d.server === readingMethod(v));
+  return !!D && isPaired(D) && state.screen === 'entry' && (state.params.p || 'bp') === v.id && state.entry && !state.entry.vals && !state.entry.failed;
+}
+function sendReading(id) {
+  const v = VMAP[id]; if (!canReceive(v)) return;
+  const last = state.history[id].at(-1), dec = id === 'spiro' ? 2 : id === 'weight' || id === 'temp' || id === 'glucose' ? 1 : 0;
+  // a plausible new reading near the patient's last one
+  const near = (x, pct) => +(x * (1 + (Math.random() - 0.5) * pct)).toFixed(dec);
+  const one = () => Object.fromEntries(v.fields.map(([k]) => [k, k === 'v' && id === 'spo2' ? Math.min(100, Math.round(near(last[k], 0.02))) : near(last[k], 0.06)]));
+  if (v.daily) state.entry.vals = { v: Math.round(rr(3200, 9800)), day: yesterday() };
+  else if (v.stored) {
+    // glucose meters upload every reading stored since the last transfer, each with the meter's own timestamp
+    const n = 2 + Math.floor(Math.random() * 3), from = last.t.getTime() + 2 * 36e5, to = Date.now() - 15 * 6e4;
+    const batch = Array.from({ length: n }, (_, i) => ({ ...one(), t: new Date(from + (to - from) * (n === 1 ? 1 : i / (n - 1))) }));
+    state.entry.vals = batch.at(-1); state.entry.batch = batch;
+  } else state.entry.vals = one();
+  render();
+}
+// Simulate a failed transmission: the app stops listening and shows device-specific troubleshooting.
+function failReading(id) {
+  const v = VMAP[id]; if (!canReceive(v)) return;
+  state.entry.failed = true; render();
+}
+function failTips(v, D) {
+  const name = D.label;
+  const tips = ['Make sure Bluetooth is turned on for your phone.', `Keep your ${name} within 3 feet of your phone.`];
+  if (D.via) tips.push(`Check that the adapter cable is firmly plugged into your ${D.meter}.`, 'Unplug the cable and plug it back in to send your readings again.');
+  else if (v.stored) tips.push('Turn your meter off, then turn it back on to send the readings stored on it again.');
+  else if (v.daily) tips.push('Make sure your tracker is charged and on your wrist.', 'Keep this screen open while it tries again.');
+  else tips.push('Check that the batteries are not low.', 'Take your reading again. It will be sent automatically.');
+  return tips;
+}
+function pairFailTips(v, D) {
+  return ['Make sure Bluetooth is turned on for your phone.',
+    `Keep your ${D.label} within 3 feet of your phone.`,
+    v.id === 'steps' ? 'Make sure your tracker is charged.' : 'Check that the batteries are not low.',
+    `Put your ${D.label} back in pairing mode by following the pairing steps again.`,
+    'If your phone asked for a PIN or code, make sure you entered it correctly.'];
+}
+// My devices: pairing failed popup with the same tips
+// Forgot PIN: the fix is to register again (verify identity, then create a new PIN).
+function showForgotPin() {
+  const o = $('#overlay');
+  o.innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle" aria-describedby="mBody">
+    <div class="micon">${I.lock}</div><h3 id="mTitle">Reset your PIN</h3>
+    <p id="mBody">To reset your PIN, you'll go through registration again. We'll confirm it's you with a code, then you can create a new PIN.</p>
+    <button class="btn block" data-m="go">Continue</button><button class="link" data-m="close" style="margin-top:10px;width:100%">Cancel</button></div></div>`;
+  o.querySelector('.modal-back').onclick = e => {
+    const b = e.target.closest('[data-m]');
+    if (e.target.classList.contains('modal-back') || b) o.innerHTML = '';
+    if (b?.dataset.m === 'go') actions.regStart();
+  };
+}
+function showPairFailed(D, retry) {
+  const v = VITALS.find(x => x.devices.includes(D)), o = $('#overlay');
+  o.innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle" style="text-align:left">
+    <div class="micon">${I.warn}</div><h3 id="mTitle" style="text-align:center">Pairing didn't work</h3>
+    <p style="text-align:center">Your phone couldn't connect to your ${D.label}.</p>
+    <div class="howto" style="--vc:var(--danger)"><h4>Try these steps</h4><ol>${pairFailTips(v, D).map(s => `<li>${s}</li>`).join('')}</ol></div>
+    ${supportLine()}<button class="btn block" data-m="retry">Try again</button><button class="link" data-m="close" style="margin-top:10px;width:100%">Cancel</button></div></div>`;
+  o.querySelector('.modal-back').onclick = e => {
+    const b = e.target.closest('[data-m]');
+    if (e.target.classList.contains('modal-back') || b) o.innerHTML = '';
+    if (b?.dataset.m === 'retry') retry();
+  };
+}
+// Check self-reported values against VALID_RANGES; show the problem under each field. Returns the values, or null.
+function validateManual(v) {
+  const out = {}, num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  let firstBad = null;
+  document.querySelectorAll('.big-inputs input').forEach(i => {
+    const k = i.dataset.k, raw = i.value.trim(), n = Number(raw), range = VALID_RANGES[v.id]?.[k];
+    const msg = !raw ? 'Enter a value'
+      : !Number.isFinite(n) ? 'Enter a number'
+      : range && (n < range[0] || n > range[1]) ? `Enter a value from ${num(range[0])} to ${num(range[1])}`
+      : '';
+    $(`#err-${k}`).textContent = msg;
+    i.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    if (msg) firstBad ||= i; else out[k] = n;
+    i.oninput = () => { $(`#err-${k}`).textContent = ''; i.setAttribute('aria-invalid', 'false'); };
+  });
+  if (firstBad) { firstBad.focus(); return null; }
+  return out;
+}
+function buildCtrl() {
+  const box = $('#ctrl');
+  box.innerHTML = `<header><h2>Control panel</h2><p>Jump anywhere in the app and simulate server-side settings. Not part of the app.</p></header>
+    <div class="cs"><h3>Jump to</h3>${JUMPS.map(([g, items]) => g === 'Take a reading'
+      // one row per vital: jump button + whether its device is already paired
+      ? `<div class="grp"><span>${g}</span><div class="treads">${items.map(([k, l]) => `<div class="tread" data-row="${k.slice(6)}"><span class="jumps"><button data-jump="${k}">${l}</button></span>
+          <label class="pairchk"><input type="checkbox" data-paired="${k.slice(6)}"> Paired</label>
+          <button class="pbtn sendbtn" data-send="${k.slice(6)}">Send</button><button class="pbtn sendbtn fail" data-fail="${k.slice(6)}">Fail</button><span class="pairnote"></span></div>`).join('')}
+          <span class="hint" id="noAssigned">No vitals assigned</span></div></div>`
+      : `<div class="grp"><span>${g}</span><div class="jumps">${items.map(([k, l]) => `<button data-jump="${k}">${l}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="cs"><h3>Patient state</h3>
+      <div class="row"><label>Enrollment</label><div class="seg2"><button data-enr="1">Enrolled</button><button data-enr="0">Disenrolled</button></div></div>
+      <div class="row"><label>Today's session</label><div class="seg2"><button data-sess="0">Not started</button><button data-sess="1">Completed</button></div></div>
+      <div class="row"><label>Phone</label><div class="seg2"><button data-os="android">Android</button><button data-os="ios">iOS</button></div></div>
+      <p class="hint" id="osHint" style="margin:-2px 0 8px"></p>
+      <div class="row"><label>Login method</label><div class="seg2"><button data-lm="pin">PIN</button><button data-lm="bio">Biometric</button></div></div>
+      <div class="row"><label>Display</label><div class="seg2"><button data-dm="0">Light</button><button data-dm="1">Dark</button></div></div>
+      <div class="row"><label>Pairing attempts</label><div class="seg2"><button data-pf="0">Succeed</button><button data-pf="1">Fail</button></div></div>
+      <div class="row"><label>Inactivity timeout</label><span style="display:flex;gap:4px"><button class="pbtn" data-cact="idleWarn">Show warning</button><button class="pbtn" data-cact="idleOut" title="Show the warning first">Time out now</button></span></div>
+      <p class="hint" style="margin:-2px 0 8px">Signed-in patients get a warning after 14 minutes idle and are signed out at 15.</p>
+      <button class="pbtn" data-cact="restart">Restart first launch</button></div>
+    <div class="cs"><h3>Features</h3>
+      <div class="row"><label>Messages tab</label><div class="seg2"><button data-feat="messages" data-val="1">On</button><button data-feat="messages" data-val="0">Off</button></div></div>
+      <div class="row"><label>Resources tab</label><div class="seg2"><button data-feat="resources" data-val="1">On</button><button data-feat="resources" data-val="0">Off</button></div></div>
+      <p class="hint" style="margin:0 0 8px">Turn app features on or off for this patient.</p></div>
+    <div class="cs"><h3>Server config · care coordinator</h3>
+      <div class="row"><label for="ctrlTime">Session reminder</label><span style="display:flex;gap:6px;align-items:center"><input type="time" id="ctrlTime" style="font:inherit;padding:3px 4px;border:1px solid #c9d1dc;border-radius:5px"><button class="pbtn" data-cact="remind">Send now</button></span></div>
+      <p class="hint" style="margin:0 0 8px">Set on the server per patient. The patient can't change these in the app.</p>
+      <table><thead><tr><th>Vital</th><th>Assigned</th><th>Before session</th><th>Reading method</th></tr></thead><tbody>
+      ${VITALS.map(v => `<tr><td>${v.name}</td>
+        <td><input type="checkbox" data-sv="shown" data-v="${v.id}" aria-label="${v.name} assigned"></td>
+        <td><input type="checkbox" data-sv="pre" data-v="${v.id}" aria-label="${v.name} allowed before session"></td>
+        <td>${v.manualOnly ? `<select disabled aria-label="${v.name} reading method"><option>Manual only</option></select>`
+          : `<select data-sv="method" data-v="${v.id}" aria-label="${v.name} reading method">${v.devices.map(d => `<option value="${esc(d.server)}">${esc(d.server)}</option>`).join('')}<option value="manual">Manual</option></select>`}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    // any control-panel action except the reminder brings the app to the front
+    if (b.dataset.cact !== 'remind') hideLauncher();
+    if (b.dataset.os) { theme.platform = b.dataset.os; saveTheme(); applyTheme(); render(); }
+    else if (b.dataset.send) sendReading(b.dataset.send);
+    else if (b.dataset.fail) failReading(b.dataset.fail);
+    else if (b.dataset.jump) {
+      if (b.dataset.jump !== 'survey' && state.session.active) { state.session.active = false; state.session.paused = true; } // pause quietly, no toast
+      JUMP_FN[b.dataset.jump]();
+    } else if (b.dataset.pf) { state.pairFail = b.dataset.pf === '1'; updateCtrl(); }
+    else if (b.dataset.lm) { state.loginMethod = b.dataset.lm; render(); }
+    else if (b.dataset.dm) { theme.patientDark = b.dataset.dm === '1'; saveTheme(); applyTheme(); render(); }
+    else if (b.dataset.feat) { theme.features = { ...theme.features, [b.dataset.feat]: b.dataset.val === '1' }; saveTheme(); if (OPTIONAL_TABS.includes(TAB_OF[state.screen]) && !featOn(TAB_OF[state.screen])) go('home'); else render(); }
+    else if (b.dataset.enr) { state.enrolled = b.dataset.enr === '1'; updateCtrl(); toast(state.enrolled ? 'Patient enrolled' : 'Patient disenrolled — takes effect at next login'); }
+    else if (b.dataset.sess) { state.sessionDone = b.dataset.sess === '1'; state.session.active = false; state.session.paused = false; render(); }
+    else if (b.dataset.cact === 'remind') showSessionReminder();
+    else if (b.dataset.cact === 'idleWarn') simulateIdle(14 * 60e3);
+    else if (b.dataset.cact === 'idleOut') simulateIdle(15 * 60e3);
+    else if (b.dataset.cact === 'restart') { state.terms = { tab: 'terms', agreed: false }; state.reg = newReg(); state.sessionDone = false; go('terms'); }
+  });
+  box.addEventListener('change', e => {
+    const el = e.target;
+    if (el.id === 'ctrlTime') { theme.sessionTime = el.value || '09:00'; saveTheme(); return; }
+    if (el.dataset.paired) { const v = VMAP[el.dataset.paired], D = v.devices.find(d => d.server === readingMethod(v)); state.paired[pairKey(D)] = el.checked; state.entry = null; render(); return; }
+    const k = el.dataset.sv, id = el.dataset.v; if (!k) return;
+    if (k === 'shown') theme.vitalsShown[id] = el.checked;
+    else if (k === 'pre') theme.preSession[id] = el.checked;
+    else if (k === 'method') theme.entryMethod[id] = el.value;
+    saveTheme(); render();
+  });
+}
+function updateCtrl() {
+  const box = $('#ctrl'); if (!box?.firstChild) return;
+  const cur = currentJump();
+  box.querySelectorAll('[data-jump]').forEach(b => {
+    b.classList.toggle('on', b.dataset.jump === cur);
+  });
+  // Take a reading rows: assigned vitals only; Paired applies when the reading method is a device
+  box.querySelectorAll('.tread').forEach(row => {
+    const v = VMAP[row.dataset.row], m = readingMethod(v), D = v.devices.find(d => d.server === m);
+    row.hidden = !theme.vitalsShown[v.id];
+    const chk = row.querySelector('[data-paired]'), note = row.querySelector('.pairnote');
+    chk.parentElement.hidden = !D || !!D.noPair;
+    note.textContent = D ? (D.noPair ? `${pairKey(D)} · no pairing needed` : pairKey(D)) : v.manualOnly ? 'Manual only' : 'Manual';
+    if (D) chk.checked = isPaired(D);
+    const send = row.querySelector('[data-send]'), ready = canReceive(v);
+    const fail = row.querySelector('[data-fail]');
+    for (const b of [send, fail]) { b.hidden = !D; b.disabled = !ready; }
+    send.classList.toggle('ready', ready); fail.classList.toggle('ready', ready);
+    send.title = ready ? 'Simulate the meter sending a reading now' : D && !isPaired(D) ? 'Pair the device first' : 'Open this vital’s Take a Reading screen first';
+    fail.title = ready ? 'Simulate the transmission failing' : send.title;
+
+  });
+  $('#noAssigned').hidden = VITALS.some(v => theme.vitalsShown[v.id]);
+  box.querySelectorAll('[data-enr]').forEach(b => b.classList.toggle('on', (b.dataset.enr === '1') === state.enrolled));
+  box.querySelectorAll('[data-sess]').forEach(b => b.classList.toggle('on', (b.dataset.sess === '1') === state.sessionDone));
+  if (document.activeElement?.id !== 'ctrlTime') $('#ctrlTime').value = theme.sessionTime;
+  $('[data-cact=idleOut]').disabled = !state.idleWarning;
+  box.querySelectorAll('[data-os]').forEach(b => b.classList.toggle('on', b.dataset.os === (theme.platform || 'android')));
+  $('#osHint').textContent = isIOS() ? 'iOS: tap the home bar for Home, double-tap it for the app switcher, drag right from the left edge to go back.' : 'Android: use the Back, Home and Recents buttons below the app.';
+  box.querySelectorAll('[data-pf]').forEach(b => b.classList.toggle('on', (b.dataset.pf === '1') === !!state.pairFail));
+  box.querySelectorAll('[data-lm]').forEach(b => b.classList.toggle('on', b.dataset.lm === state.loginMethod));
+  box.querySelectorAll('[data-dm]').forEach(b => b.classList.toggle('on', (b.dataset.dm === '1') === !!theme.patientDark));
+  box.querySelectorAll('[data-feat]').forEach(b => b.classList.toggle('on', (b.dataset.val === '1') === featOn(b.dataset.feat)));
+  box.querySelectorAll('[data-jump="messages"], [data-jump="conversation"]').forEach(b => b.style.display = featOn('messages') ? '' : 'none');
+  box.querySelectorAll('[data-jump="resources"]').forEach(b => b.style.display = featOn('resources') ? '' : 'none');
+  box.querySelectorAll('[data-sv]').forEach(el => {
+    const id = el.dataset.v, k = el.dataset.sv;
+    if (k === 'shown') el.checked = !!theme.vitalsShown[id];
+    else if (k === 'pre') el.checked = !!theme.preSession[id];
+    else el.value = readingMethod(VMAP[id]);
+  });
+}
+function syncScreenSelect() { const s = $('#screenSel'); if (s && s.value !== state.screen) s.value = state.screen; }
+
+setInterval(() => { const d = new Date(); $('#clock').textContent = `${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`; }, 10000);
+/* ===================== Inactivity timeout (signed-in only) ===================== */
+const IDLE_WARN = 14 * 60e3, IDLE_OUT = 15 * 60e3;
+const SIGNED_OUT_SCREENS = ['terms', 'welcome', 'register', 'login'];
+let lastActivity = Date.now();
+state.idleWarning = false;
+// Any tap or key press in the app counts as activity, except while the warning is up (only its buttons count).
+['pointerdown', 'keydown'].forEach(t => $('#phone').addEventListener(t, () => { if (!state.idleWarning) lastActivity = Date.now(); }, true));
+function showIdleWarning() {
+  state.idleWarning = true; updateCtrl();
+  $('#overlay').innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-labelledby="mTitle" aria-describedby="mBody">
+    <div class="micon">${I.clock}</div>
+    <h3 id="mTitle">Are you still there?</h3>
+    <p id="mBody">For your security, you'll be signed out in <span class="count" id="idleCount" aria-live="polite">1:00</span> because you haven't been active.</p>
+    <button class="btn block" data-idle="stay">Stay signed in</button>
+    <button class="link" data-idle="out" style="margin-top:10px">Sign out now</button></div></div>`;
+  $('#overlay .modal-back').onclick = e => {
+    const b = e.target.closest('[data-idle]'); if (!b) return;   // tapping outside doesn't dismiss it
+    if (b.dataset.idle === 'stay') { closeIdleWarning(); lastActivity = Date.now(); }
+    else idleSignOut(false);
+  };
+  $('#overlay [data-idle=stay]').focus();
+}
+function closeIdleWarning() {
+  if (!state.idleWarning) return;
+  state.idleWarning = false; $('#overlay').innerHTML = ''; updateCtrl();
+}
+function idleSignOut(timedOut = true) {
+  closeIdleWarning();
+  if (state.session.active) { state.session.active = false; state.session.paused = true; } // pause quietly, resumable after sign-in
+  state.loggedOut = timedOut ? 'inactivity' : null;
+  go('login');
+}
+setInterval(() => {
+  if (SIGNED_OUT_SCREENS.includes(state.screen)) { closeIdleWarning(); lastActivity = Date.now(); return; }
+  const idle = Date.now() - lastActivity;
+  if (idle >= IDLE_OUT) return idleSignOut();
+  if (idle >= IDLE_WARN) {
+    if (!state.idleWarning) showIdleWarning();
+    const s = Math.ceil((IDLE_OUT - idle) / 1000), el = $('#idleCount');
+    if (el) el.textContent = `${Math.floor(s / 60)}:${pad2(s % 60)}`;
+  }
+}, 250);
+// Control panel: pretend the patient has been idle this long (signs in first if needed).
+function simulateIdle(ms) {
+  if (SIGNED_OUT_SCREENS.includes(state.screen)) go('home');
+  lastActivity = Date.now() - ms;
+}
+
+buildPanel(); buildCtrl(); applyTheme(); render();
+</script>
+</body>
+</html>
