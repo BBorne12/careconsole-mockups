@@ -85,10 +85,11 @@
   .v2 .ir { position: absolute; left: 36%; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #5a4a47 0%, #241d1b 45%, #0c0807 100%); box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.15); }
   .v2 .vol { position: absolute; right: -9px; top: 190px; display: flex; flex-direction: column; gap: 6px; } .v2 .vol button { width: 12px; height: 30px; border: 1px solid #4d4743; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #7c746f, #958c87); color: #eee; font-size: 9px; padding: 0; }
   /* ---------- peripherals tray ---------- */
-  .tray { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
+  .tray { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
   .tray h4 { width: 100%; margin: 0; text-align: center; font-size: 12px; font-weight: 600; color: #5b6673; letter-spacing: .5px; text-transform: uppercase; }
   .pd { width: 160px; background: #fff; border: 1px solid #cdd4dc; border-radius: 12px; padding: 10px; font-size: 12px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-  .pd b { display: block; font-size: 12.5px; margin-bottom: 1px; } .pd small { color: #6b7684; display: block; margin-bottom: 6px; }
+  .pd b { display: block; font-size: 12.5px; margin-bottom: 1px; } .pd small { color: #6b7684; display: block; margin-bottom: 4px; min-height: 28px; }
+  .pd .tag { display: inline-block; font-style: normal; font-size: 10px; padding: 1px 7px; border-radius: 9px; background: #eef1f4; color: #6b7684; margin-bottom: 6px; } .pd.plan { border-color: #1e6fd0; } .pd.plan .tag { background: #e3efff; color: #1559a8; font-weight: 600; }
   .pd .seg { background: #c7d3c1; border-radius: 6px; font: 700 20px/1.1 Consolas, 'Courier New', monospace; color: #1d2a1a; padding: 6px 4px; min-height: 52px; display: flex; flex-direction: column; justify-content: center; box-shadow: inset 0 1px 3px rgba(0,0,0,.3); white-space: pre; }
   .pd .seg.offd { background: #9aa59a; color: transparent; }
   .pd .seg small { font: 600 10px 'Segoe UI', Arial; color: #3c4a38; margin: 0; }
@@ -313,9 +314,9 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     const ans = (c, v) => { c.ans[c.n] = v; c.wait = 1; draw(); later(1100, () => { c.wait = 0; c.buf = ''; c.sel = 0; if (c.n + 1 < c.list.length) { c.n++; draw(); } else { const d = day(); d.ans = c.list.map((q, i) => [q.q, c.ans[i]]); d.qdone = 1; save(); show({ id: 'qc', list: c.list, ans: c.ans, q: c }); } }); };
 
     const K = {
-      sleep: k => { if (k === 'ok') menu(); },
+      sleep: (c, k) => { if (k === 'ok') menu(); },
       menu: (c, k) => { if (k === 'up') c.sel = (c.sel + MENU.length - 1) % MENU.length; else if (k === 'down') c.sel = (c.sel + 1) % MENU.length; else if (k === 'ok') return [
-        () => show({ id: 'mmenu', sel: 0, items: [...vitals(), 'send'] }),
+        () => show({ id: 'mmenu', sel: 0, items: ['bp', 'bg', 'wt', 'o2', 'send'] }),
         () => show({ id: 'q', list: qList(), n: 0, sel: 0, ans: [], then: () => show({ id: 'ask' }), back: () => menu(1) }),
         () => show({ id: 'alist', sel: 0, list: MSGS() }),
         () => show({ id: 'sched', view: 1 }),
@@ -448,24 +449,30 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   // simulated peripherals
   // =====================================================================================
   let dev = null;
-  const PD = {
-    bp: { n: 'Blood pressure monitor', s: 'Arm cuff' }, wt: { n: 'Scale', s: 'Body weight' },
-    o2: { n: 'Pulse oximeter', s: 'Finger clip' }, bg: { n: 'Glucose meter', s: 'Test strip' },
+  // every peripheral the monitor supports; the ones on the patient's care plan are marked
+  const PD = MODEL === '100' ? {
+    bp: { n: 'Blood pressure monitor', s: 'Arm cuff · cable to jack No. 2', k: 'bp' }, wt: { n: 'Scale', s: 'Body weight · cable', k: 'wt' },
+    o2: { n: 'Pulse oximeter', s: 'Finger clip · cable', k: 'o2' }, bg: { n: 'Glucose meter', s: 'Data cable No. 4, or type it on the keypad', k: 'bg' },
+  } : {
+    bp: { n: 'Blood pressure monitor', s: 'Arm cuff · Bluetooth', k: 'bp' }, wt: { n: 'Scale', s: 'Body weight · Bluetooth', k: 'wt' },
+    o2: { n: 'Pulse oximeter', s: 'Finger clip · Bluetooth', k: 'o2' }, bg: { n: 'Glucose meter', s: 'Serial data cable', k: 'bg' },
+    bgi: { n: 'Glucose meter', s: 'Infrared (IR window)', k: 'bg' },
   };
   function tray() {
-    const ks = vitals();
-    $('tray').innerHTML = `<h4>Devices at home (simulated)</h4>` + ks.map(k => `<div class="pd" id="pd-${k}"><b>${PD[k].n}</b><small>${PD[k].s}</small><div class="seg offd" id="seg-${k}">&nbsp;</div>${{
+    const plan = vitals();
+    $('tray').innerHTML = `<h4>Devices at home (simulated)</h4>` + Object.keys(PD).map(k => `<div class="pd${plan.includes(PD[k].k) ? ' plan' : ''}" id="pd-${k}"><b>${PD[k].n}</b><small>${PD[k].s}</small><i class="tag">${plan.includes(PD[k].k) ? 'On care plan' : 'Not on care plan'}</i><div class="seg offd" id="seg-${k}">&nbsp;</div>${{
       bp: '<button class="blue" data-p="bp-start">START</button>',
       wt: '<button class="blue" data-p="wt-on">Tap the power button</button><button data-p="wt-step" disabled>Step on the scale</button>',
       o2: '<button class="blue" data-p="o2-on">Put on finger</button>',
       bg: `<button class="blue" data-p="bg-test">Test blood sugar</button><button data-p="bg-send" disabled>${dev.gluco}</button>`,
+      bgi: '<button class="blue" data-p="bgi-test">Test blood sugar</button><button data-p="bgi-send" disabled>Point at the monitor, hold both buttons</button>',
     }[k]}<div class="st" id="pst-${k}"></div></div>`).join('');
   }
   const seg = (k, html) => { const s = $('seg-' + k); if (s) { s.className = 'seg'; s.innerHTML = html; } };
   const segOff = k => { const s = $('seg-' + k); if (s) { s.className = 'seg offd'; s.innerHTML = '&nbsp;'; } };
   const pst = (k, t, c = '') => { const s = $('pst-' + k); if (s) { s.className = 'st ' + c; s.textContent = t; } };
   const btn = sel => document.querySelector(`[data-p="${sel}"]`);
-  const deliver = (k, v) => { const ok = dev.take(k, v); pst(k, ok ? '✓ Sent to the monitor' : 'The monitor did not take it. Follow the monitor screen.', ok ? 'ok' : 'no'); return ok; };
+  const deliver = (k, v, slot = k) => { const ok = dev.take(k, v); pst(slot, ok ? '✓ Sent to the monitor' : MODEL === '100' ? 'Not taken. Choose it on the monitor first (Main Menu > Measure).' : 'The monitor did not take it. Follow the monitor screen.', ok ? 'ok' : 'no'); return ok; };
   const pt = {}; // peripheral timers
   const ptClear = k => { (pt[k] || []).forEach(clearInterval); (pt[k] || []).forEach(clearTimeout); pt[k] = []; };
   const pLater = (k, ms, f) => (pt[k] = pt[k] || []).push(setTimeout(f, ms));
@@ -488,6 +495,10 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
         if (n >= 11) { ptClear('o2'); pLater('o2', 300, () => deliver('o2', v)); pLater('o2', 6000, () => { segOff('o2'); }); } }); }
     if (a === 'bg-test') { ptClear('bg'); const v = reading('bg'); let n = 5; btn('bg-send').disabled = true; pst('bg', 'Strip in. Applying blood...'); seg('bg', `${n}<small>seconds</small>`);
       pEvery('bg', 600, () => { n--; if (n > 0) seg('bg', `${n}<small>seconds</small>`); else { ptClear('bg'); seg('bg', `${v.bg}<small>mg/dL</small>`); pt.bgV = v; btn('bg-send').disabled = false; pst('bg', MODEL === '100' ? 'Type this number on the monitor keypad, or connect the cable.' : 'Connect the meter to the monitor to send it.'); } }); }
+    if (a === 'bgi-test') { ptClear('bgi'); const v = reading('bg'); let n = 5; btn('bgi-send').disabled = true; pst('bgi', 'Strip in. Applying blood...'); seg('bgi', `${n}<small>seconds</small>`);
+      pEvery('bgi', 600, () => { n--; if (n > 0) seg('bgi', `${n}<small>seconds</small>`); else { ptClear('bgi'); seg('bgi', `${v.bg}<small>mg/dL</small>`); pt.bgiV = v; btn('bgi-send').disabled = false; pst('bgi', 'Lay it 1 to 4 inches from the IR window.'); } }); }
+    if (a === 'bgi-send' && pt.bgiV) { b.disabled = true; pst('bgi', 'Holding both buttons...'); let n = 0;
+      pEvery('bgi', 250, () => { n++; seg('bgi', `${n % 2 ? '\u25B2' : '\u25BC'}<small>sending by infrared</small>`); if (n >= 14) { ptClear('bgi'); seg('bgi', `${pt.bgiV.bg}<small>mg/dL</small>`); if (deliver('bg', pt.bgiV, 'bgi')) pt.bgiV = null; else b.disabled = false; } }); }
     if (a === 'bg-send' && pt.bgV) { pst('bg', 'Transferring...'); b.disabled = true; pLater('bg', 900, () => { if (deliver('bg', pt.bgV)) { pt.bgV = null; } else b.disabled = false; }); }
   });
 
