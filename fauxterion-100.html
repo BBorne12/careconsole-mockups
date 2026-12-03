@@ -63,31 +63,27 @@
   .sidectl input[type=range] { width: 90px; vertical-align: middle; }
   .sw { width: 52px; height: 22px; border-radius: 11px; background: #555; position: relative; cursor: pointer; border: 0; box-shadow: inset 0 1px 3px #000; vertical-align: middle; } .sw::after { content: ''; position: absolute; top: 3px; left: 4px; width: 20px; height: 16px; border-radius: 8px; background: #ddd; transition: left .15s; } .sw.on::after { left: 28px; }
 
-  /* ---------- Fauxterion 200 ---------- */
-  .v2 { width: 600px; background: linear-gradient(170deg, #75797e 0%, #4e5257 55%, #3d4044 100%); border-radius: 36px; padding: 26px 30px 30px; box-shadow: 0 18px 44px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25); position: relative; }
-  .v2 .brand { position: absolute; top: 8px; right: 34px; font: 600 12px 'Segoe UI', Arial; color: #c9d3d8; letter-spacing: .3px; } .v2 .brand b { color: #fff; }
-  .v2 .mid { display: flex; gap: 16px; align-items: center; }
-  .v2 .col { display: flex; flex-direction: column; gap: 16px; width: 44px; }
-  .v2 .hb { width: 42px; height: 38px; border-radius: 8px; border: 1px solid #2c2f33; background: linear-gradient(#8b9096, #5d6166); color: #f1f3f5; font-size: 15px; box-shadow: 0 3px 0 #2c2f33; }
-  .v2 .hb:active, .v2 .wide:active { transform: translateY(2px); box-shadow: none; }
-  .v2 .glass { background: #1c1e21; padding: 10px; border-radius: 10px; box-shadow: inset 0 2px 8px #000; }
-  .lcd2 { width: 416px; height: 312px; background: #f6f7f7; position: relative; overflow: hidden; display: flex; flex-direction: column; font-family: Calibri, 'Segoe UI', Arial, sans-serif; transition: filter .6s; }
-  .lcd2.dim { filter: brightness(.12); } .lcd2.off { background: #0c0d0e; } .lcd2.off > * { visibility: hidden; }
-  .lcd2 .bd { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px 18px; color: #3b3f44; font-size: 20px; line-height: 1.28; }
-  .lcd2 .bd b { font-weight: 700; } .lcd2 .bd small { font-size: 14px; color: #6b7177; }
-  .lcd2 .tabs { height: 52px; flex-shrink: 0; background: linear-gradient(#e3e1e6, #cfccd3); display: flex; gap: 0; padding: 7px 10px 0; border-top: 1px solid #b9b5bf; }
-  .lcd2 .tab { flex: 1; margin: 0 6px; height: 36px; border: 1px solid #8f8b96; border-bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(#fff, #e9e8ec); display: flex; align-items: center; justify-content: center; font-size: 17px; color: #333; }
-  .lcd2 .tab.empty { visibility: hidden; }
-  .lcd2 .val { font-size: 40px; font-weight: 700; color: #1f5f8b; line-height: 1.1; }
-  .lcd2 .plist { width: 88%; text-align: left; font-size: 17px; } .lcd2 .plist div { padding: 1px 8px; } .lcd2 .plist .sel { background: #1f6aa5; color: #fff; }
-  .lcd2 .logo { font: 700 38px 'Segoe UI', Arial; color: #0b7a75; letter-spacing: -1px; } .lcd2 .logo span { color: #5aa0c6; font-weight: 400; }
-  .hg { font-size: 34px; display: inline-block; animation: spin 2s linear infinite; } @keyframes spin { to { transform: rotate(180deg); } }
-  .v2 .under { display: flex; gap: 22px; justify-content: center; margin: 16px 0 0 -2px; }
-  .v2 .wide { width: 150px; height: 26px; border-radius: 7px; border: 1px solid #2c2f33; background: linear-gradient(#9aa0a6, #686c71); box-shadow: 0 3px 0 #2c2f33; color: #e8eaed; font-size: 11px; letter-spacing: 3px; }
-  .v2 .ir { width: 30px; height: 16px; border-radius: 8px; background: radial-gradient(#4a1010, #150404); margin: 14px auto 0; box-shadow: inset 0 1px 3px #000; }
-  .v2 .vol { position: absolute; right: -14px; top: 120px; display: flex; flex-direction: column; gap: 4px; } .v2 .vol button { width: 14px; height: 34px; border: 1px solid #2c2f33; border-radius: 0 6px 6px 0; background: #5b5f64; color: #ddd; font-size: 10px; padding: 0; }
-  .v2 .ird { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 9px; color: #9ba3a8; letter-spacing: 1px; }
-
+  /* ---------- Fauxterion 200: warm taupe slab, recessed front panel, square i / up / down keys, two wide selection bars, IR window on the front edge ---------- */
+  .v2wrap { display: flex; flex-direction: column; align-items: center; }
+  .v2 { position: relative; filter: drop-shadow(0 20px 24px rgba(0,0,0,.3)); }
+  .v2 .body2 { border-radius: 30px 30px 8px 8px; background: linear-gradient(180deg, #8d847f 0%, #7e7671 45%, #736b66 100%); padding: 14px 16px 18px; box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 2px 0 0 rgba(255,255,255,.08), inset -2px 0 0 rgba(0,0,0,.12); }
+  .v2 .pan { border-radius: 16px; background: linear-gradient(180deg, #716a65, #69625d); box-shadow: inset 0 2px 5px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.16); padding: 0 0 16px; }
+  .v2 .seam { height: 30px; border-bottom: 1px solid rgba(0,0,0,.35); box-shadow: 0 1px 0 rgba(255,255,255,.10); margin-bottom: 12px; display: flex; justify-content: flex-end; align-items: center; padding-right: 24px; font: 600 10px 'Segoe UI', Arial; letter-spacing: .6px; color: #7f7772; text-shadow: 0 1px 0 rgba(255,255,255,.12), 0 -1px 0 rgba(0,0,0,.35); }
+  .v2 .mid { display: grid; grid-template-columns: 104px auto 104px; align-items: start; }
+  .v2 .col { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 4px; }
+  .v2 .hb { width: 52px; height: 52px; border-radius: 9px; border: 1px solid #4d4743; background: linear-gradient(160deg, #9a918c, #7c746f); color: #f2ece9; font-size: 13px; box-shadow: 0 3px 0 #4a4440, 0 4px 6px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.28); }
+  .v2 .hb.info { font: 700 22px/1 Georgia, serif; }
+  .v2 .hb:active, .v2 .wide:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a4440, inset 0 1px 3px rgba(0,0,0,.3); }
+  .v2 .glass2 { padding: 5px; background: #3a3633; border-radius: 3px; box-shadow: inset 0 2px 4px #000, 0 1px 0 rgba(255,255,255,.14); }
+  .scr2 { width: 480px; height: 360px; position: relative; background: #0d0f11; overflow: hidden; }
+  .scr2 canvas { display: block; width: 480px; height: 360px; image-rendering: pixelated; transition: filter .7s; }
+  .scr2.dim canvas { filter: brightness(.13); } .scr2.dark canvas { visibility: hidden; }
+  .scr2 .glare { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 42%); }
+  .v2 .under { display: flex; gap: 18px; justify-content: center; margin-top: 16px; }
+  .v2 .wide { width: 200px; height: 40px; border-radius: 8px; border: 1px solid #4d4743; background: linear-gradient(170deg, #9a918c, #7c746f); box-shadow: 0 3px 0 #4a4440, 0 4px 6px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.28); color: #c9c1bc; font-size: 14px; letter-spacing: 4px; }
+  .v2 .edge { height: 50px; margin: 0 6px; border-radius: 0 0 26px 26px; background: linear-gradient(180deg, #625b57 0%, #6d6661 35%, #5a5450 100%); box-shadow: inset 0 2px 0 rgba(0,0,0,.25), inset 0 -2px 0 rgba(0,0,0,.25); position: relative; }
+  .v2 .ir { position: absolute; left: 36%; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #5a4a47 0%, #241d1b 45%, #0c0807 100%); box-shadow: inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.15); }
+  .v2 .vol { position: absolute; right: -9px; top: 190px; display: flex; flex-direction: column; gap: 6px; } .v2 .vol button { width: 12px; height: 30px; border: 1px solid #4d4743; border-radius: 0 5px 5px 0; background: linear-gradient(90deg, #7c746f, #958c87); color: #eee; font-size: 9px; padding: 0; }
   /* ---------- peripherals tray ---------- */
   .tray { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
   .tray h4 { width: 100%; margin: 0; text-align: center; font-size: 12px; font-weight: 600; color: #5b6673; letter-spacing: .5px; text-transform: uppercase; }
@@ -214,7 +210,40 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
 .px .chev { display: flex; justify-content: center; gap: 3px; margin-top: 10px; } .px .chev svg { width: 32px; height: 26px; }
 .px .blk { margin: 8px 4px; height: 26px; border: 3px double #000; background: #000; }
 .px .am { display: grid; grid-template-columns: 13px 1fr auto; padding: 1px 2px; border-bottom: 1px solid #000; font-size: 10px; line-height: 1.1; } .px .am small { grid-column: 2 / 4; font-size: 10px; }`;
-  { const el = document.createElement('style'); el.textContent = LCSS; document.head.appendChild(el); }
+  const LCSS2 = String.raw`.px2 { width: 320px; height: 240px; background: #cfccd3; color: #3b3f44; font: 15px/1.22 Calibri, 'Segoe UI', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+.px2 * { box-sizing: border-box; }
+.px2 .bd { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6px 14px; font-size: 16px; line-height: 1.2; background: linear-gradient(#fdfdfd, #f3f3f3); border-radius: 0 0 9px 9px; box-shadow: 0 2px 2px rgba(0,0,0,.28); position: relative; }
+.px2 .bd b { font-weight: 700; } .px2 .bd small { font-size: 12px; color: #6b7177; }
+.px2 .tabs { height: 38px; flex-shrink: 0; display: flex; padding: 8px 6px 0; background: linear-gradient(#d9d6dd, #c8c4cd); }
+.px2 .tab { flex: 1; margin: 0 6px; height: 30px; border: 1px solid #77737f; border-bottom: 0; border-radius: 4px 4px 0 0; background: linear-gradient(#fefefe, #e4e3e8); display: flex; align-items: center; justify-content: center; font-size: 14px; color: #222; }
+.px2 .tab.empty { visibility: hidden; }
+.px2 .val { font-size: 32px; font-weight: 700; color: #1f5f8b; line-height: 1.1; }
+.px2 .plist { width: 88%; text-align: left; font-size: 13px; line-height: 1.15; } .px2 .plist div { padding: 0 6px; } .px2 .plist .sel { background: #1f6aa5; color: #fff; }
+.px2 .logo { font: 700 30px 'Segoe UI', Arial; color: #0b7a75; letter-spacing: -1px; } .px2 .logo span { color: #5aa0c6; font-weight: 400; }
+.px2 .hg { font-size: 22px; }`;
+  { const el = document.createElement('style'); el.textContent = LCSS + '\n' + LCSS2; document.head.appendChild(el); }
+
+  // Draws an HTML screen at the display's real resolution (w x h) and paints it pixel by pixel, k device pixels per
+  // screen pixel, with no smoothing. mono: reduce to 1-bit ink / background (Fauxterion 100).
+  function makeLCD(o) {
+    let tok = 0, data = null; const off = document.createElement('canvas'); off.width = o.w; off.height = o.h;
+    const LIT = [204, 208, 202], LITE = [192, 196, 190], INK = [30, 35, 33], INKE = [58, 63, 60];
+    const render = () => { const t = ++tok, xml = new XMLSerializer().serializeToString(o.src());
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${o.w}" height="${o.h}"><foreignObject width="${o.w}" height="${o.h}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${o.css}</style>${xml}</div></foreignObject></svg>`;
+      const img = new Image(); img.onload = () => { if (t !== tok) return; const x = off.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, o.w, o.h); x.drawImage(img, 0, 0); data = x.getImageData(0, 0, o.w, o.h).data; paint(); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
+    const paint = () => { const cv = o.cv(); if (!data || !cv) return;
+      const z = parseFloat(document.querySelector('main').style.zoom) || 1, k = Math.max(1, Math.round(480 * z * (window.devicePixelRatio || 1) / o.w));
+      const W = o.w * k, H = o.h * k; if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
+      const c = cv.getContext('2d'), out = c.createImageData(W, H), d = out.data, gap = k >= 3;
+      for (let Y = 0; Y < H; Y++) { const ly = (Y / k) | 0, ey = gap && Y % k === k - 1;
+        for (let X = 0; X < W; X++) { const i = (ly * o.w + ((X / k) | 0)) * 4, e = ey || (gap && X % k === k - 1), j = (Y * W + X) * 4;
+          if (o.mono) { const col = data[i] + data[i + 1] + data[i + 2] < 480 ? (e ? INKE : INK) : (e ? LITE : LIT); d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; }
+          else { const f = e ? .82 : 1; d[j] = data[i] * f; d[j + 1] = data[i + 1] * f; d[j + 2] = data[i + 2] * f; }
+          d[j + 3] = 255; } }
+      c.putImageData(out, 0, 0); };
+    return { render, paint };
+  }
 
   function V100() {
     let cur = null, power = true, idle = null, sending = false;
@@ -237,23 +266,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
       <div class="fb"><div class="row1"><button class="cx" data-k="cancel">CANCEL</button><button data-k="up" aria-label="Up">&#9650;</button><button data-k="down" aria-label="Down">&#9660;</button><button class="okb" data-k="ok">OK</button></div><div class="grille"></div></div></div></div>
       <div class="sidectl"><span>RIGHT SIDE OF MONITOR:</span><label>VOLUME <input type="range" min="0" max="3" value="2" aria-label="Volume"></label><span>POWER &nbsp;OFF <button class="sw on" id="pw" aria-label="Power switch"></button> ON</span></div></div>`;
 
-    // The screen is laid out at its real resolution (240 x 180), reduced to 1-bit pixels (no antialiasing),
-    // then painted block by block at the canvas's actual device-pixel size so every pixel stays sharp.
-    let rtok = 0, bits = null;
-    const off = document.createElement('canvas'); off.width = 240; off.height = 180;
-    const LIT = [204, 208, 202], LITE = [192, 196, 190], INK = [30, 35, 33], INKE = [58, 63, 60];
-    const raster = () => { const t = ++rtok, xml = new XMLSerializer().serializeToString($('lcd'));
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><foreignObject width="240" height="180"><div xmlns="http://www.w3.org/1999/xhtml"><style>${LCSS}</style>${xml}</div></foreignObject></svg>`;
-      const img = new Image(); img.onload = () => { if (t !== rtok) return; const o = off.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#fff'; o.fillRect(0, 0, 240, 180); o.drawImage(img, 0, 0); bits = o.getImageData(0, 0, 240, 180).data; paint(); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
-    // the page zoom is chosen so each screen pixel is a whole number (k) of device pixels
-    const paint = () => { const cv = $('lcdc'); if (!bits || !cv) return; const z = parseFloat(document.querySelector('main').style.zoom) || 1, k = Math.max(1, Math.round(2 * z * (window.devicePixelRatio || 1)));
-      const W = 240 * k, H = 180 * k; if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
-      const c = cv.getContext('2d'), out = c.createImageData(W, H), d = out.data, gap = k >= 3;
-      for (let Y = 0; Y < H; Y++) { const ly = (Y / k) | 0, ey = gap && Y % k === k - 1;
-        for (let X = 0; X < W; X++) { const lx = (X / k) | 0, i = (ly * 240 + lx) * 4, dark = bits[i] + bits[i + 1] + bits[i + 2] < 480, e = ey || (gap && X % k === k - 1);
-          const col = dark ? (e ? INKE : INK) : (e ? LITE : LIT), j = (Y * W + X) * 4; d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255; } }
-      c.putImageData(out, 0, 0); };
+    const lcd = makeLCD({ w: 240, h: 180, css: LCSS, mono: 1, src: () => $('lcd'), cv: () => $('lcdc') }), raster = lcd.render, paint = lcd.paint;
     const leds = () => { $('lP').className = 'led' + (power ? ' g' : ''); $('lS').className = 'led' + (power && !day().done ? ' y' : ''); $('lM').className = 'led' + (power && unread() ? ' r' : ''); };
     const draw = () => { const dark = !power || !cur || cur.id === 'sleep'; $('scr').classList.toggle('dark', dark); $('lcd').innerHTML = dark ? '' : R[cur.id](cur); if (!dark) raster(); leds(); };
     const show = s => { cur = s; draw(); poke(); };
@@ -347,16 +360,18 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   // =====================================================================================
   function V200() {
     let cur = null, power = true, dimT = null, back = null;
-    $('dev').innerHTML = `<div class="v2"><div class="brand"><b>Fauxterion</b> 200 TeleHealth Monitor</div>
-      <div class="mid"><div class="col"><button class="hb" data-k="i" aria-label="Info button" style="font:italic 700 19px Georgia,serif">i</button></div>
-        <div class="glass"><div class="lcd2" id="lcd"></div></div>
+    $('dev').innerHTML = `<div class="v2wrap"><div class="v2"><div class="body2"><div class="pan">
+      <div class="seam">FAUXTERION 200</div>
+      <div class="mid"><div class="col"><button class="hb info" data-k="i" aria-label="Info button">i</button></div>
+        <div class="glass2"><div class="scr2" id="scr"><canvas id="lcdc" width="320" height="240" aria-hidden="true"></canvas><div class="glare"></div></div><div class="px2" id="lcd" role="status" aria-live="polite"></div></div>
         <div class="col"><button class="hb" data-k="up" aria-label="Up">&#9650;</button><button class="hb" data-k="down" aria-label="Down">&#9660;</button></div></div>
-      <div class="under"><button class="wide" data-k="left" aria-label="Left selection button">&middot; &middot; &middot;</button><button class="wide" data-k="right" aria-label="Right selection button">&middot; &middot; &middot;</button></div>
-      <div class="ir" title="Infrared window"></div>
-      <div class="vol"><button title="Volume up (not used)" aria-label="Volume up">+</button><button title="Volume down (not used)" aria-label="Volume down">&minus;</button></div></div>`;
+      <div class="under"><button class="wide" data-k="left" aria-label="Left selection button">&middot;&middot;&middot;</button><button class="wide" data-k="right" aria-label="Right selection button">&middot;&middot;&middot;</button></div></div></div>
+      <div class="edge"><div class="ir" title="Infrared window"></div></div>
+      <div class="vol"><button title="Volume up (not used)" aria-label="Volume up">+</button><button title="Volume down (not used)" aria-label="Volume down">&minus;</button></div></div></div>`;
+    const lcd = makeLCD({ w: 320, h: 240, css: LCSS2, src: () => $('lcd'), cv: () => $('lcdc') });
 
     const screen = (body, tabs = ['', '']) => `<div class="bd">${body}</div><div class="tabs">${tabs.map(t => `<div class="tab ${t ? '' : 'empty'}">${t}</div>`).join('')}</div>`;
-    const draw = () => { const l = $('lcd'); l.className = 'lcd2' + (power ? '' : ' off') + (power && cur && cur.id === 'dim' ? ' dim' : ''); if (power && cur) l.innerHTML = R[cur.id](cur); };
+    const draw = () => { const sc = $('scr'); sc.classList.toggle('dark', !power || !cur); sc.classList.toggle('dim', !!(power && cur && cur.id === 'dim')); if (power && cur && cur.id !== 'dim') { $('lcd').innerHTML = R[cur.id](cur); lcd.render(); } };
     const show = s => { cur = s; draw(); };
     const step = (s, ms, then) => { show(s); later(ms, then); };
     const PREFIX = ['NONE', '7', '8', '9', ',,*99,', ',,'];
@@ -366,15 +381,15 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
       'When you are done, the monitor calls the Nursing Center<br><small>to send your answers and readings. Then the screen dims until tomorrow.</small>'];
 
     const R = {
-      boot: () => screen('<div class="logo">Fauxterion<span>200</span></div><small>TeleHealth Monitor</small><div style="margin-top:18px"><span class="hg">&#8987;</span></div>'),
-      ver: () => screen(`<div class="logo" style="font-size:30px">Fauxterion<span>200</span></div><div style="margin-top:14px">Software Version 3.2.7</div><small>Dial prefix: ${esc(st.prefix)}</small>`),
-      prefix: c => screen(`<div style="width:88%;text-align:left;font-size:19px;border-bottom:2px solid #333;margin-bottom:6px">Dial Prefix: ${esc(st.prefix)}</div><div class="plist">${PREFIX.map((p, i) => `<div class="${i === c.sel ? 'sel' : ''}">${esc(p)}</div>`).join('')}</div>`, ['Cancel', 'OK']),
+      boot: () => screen('<div class="logo">Fauxterion<span>200</span></div><small>TeleHealth Monitor</small><div style="margin-top:11px"><span class="hg">&#9203;</span></div>'),
+      ver: () => screen(`<div class="logo" style="font-size:24px">Fauxterion<span>200</span></div><div style="margin-top:8px">Software Version 3.2.7</div><small>Dial prefix: ${esc(st.prefix)}</small>`),
+      prefix: c => screen(`<div style="width:88%;text-align:left;font-size:14px;border-bottom:2px solid #333;margin-bottom:4px">Dial Prefix: ${esc(st.prefix)}</div><div class="plist">${PREFIX.map((p, i) => `<div class="${i === c.sel ? 'sel' : ''}">${esc(p)}</div>`).join('')}</div>`, ['Cancel', 'OK']),
       tutAsk: () => screen('Would you like to view<br>the tutorial?<br><small>Choose No if your monitor is already set up.</small>', ['No', 'Yes']),
-      tut: c => screen(TUT[c.n] + `<small style="margin-top:14px">${c.n + 1} of ${TUT.length}</small>`, [c.n ? 'Back' : '', c.n + 1 < TUT.length ? 'Next' : 'Done']),
+      tut: c => screen(TUT[c.n] + `<small style="margin-top:8px">${c.n + 1} of ${TUT.length}</small>`, [c.n ? 'Back' : '', c.n + 1 < TUT.length ? 'Next' : 'Done']),
       msg: c => screen(c.html),
-      greet: () => screen(`<b>${esc(P().first)},<br>${part()}<br>How are you feeling<br>today?</b><div style="margin-top:6px"><b>${clock()}</b><br><b>${LONGDATE}</b></div>`, ['Not so good', 'Good']),
-      q: c => screen(`<b>${esc(c.list[c.n])}</b><small style="margin-top:12px">Question ${c.n + 1} of ${c.list.length}</small>`, ['No', 'Yes']),
-      res: c => screen(`<b>${NAME[c.k]}</b><div class="val">${c.k === 'bp' ? `${c.v.sys}/${c.v.dia}` : c.k === 'wt' ? c.v.wt.toFixed(1) : c.k === 'o2' ? c.v.o2 + '%' : c.v.bg}</div><small>${c.k === 'bp' ? `mmHg &nbsp;&middot;&nbsp; Pulse ${c.v.hr} bpm` : c.k === 'wt' ? 'lb' : c.k === 'o2' ? `SpO2 &nbsp;&middot;&nbsp; Pulse ${c.v.hr} bpm` : 'mg/dL'}</small><small style="margin-top:8px">${clock()}</small>`),
+      greet: () => screen(`<b>${esc(P().first)},<br>${part()}<br>How are you feeling<br>today?</b><div style="margin-top:4px"><b>${clock()}</b><br><b>${LONGDATE}</b></div>`, ['Not so good', 'Good']),
+      q: c => screen(`<b>${esc(c.list[c.n])}</b><small style="margin-top:7px">Question ${c.n + 1} of ${c.list.length}</small>`, ['No', 'Yes']),
+      res: c => screen(`<b>${NAME[c.k]}</b><div class="val">${c.k === 'bp' ? `${c.v.sys}/${c.v.dia}` : c.k === 'wt' ? c.v.wt.toFixed(1) : c.k === 'o2' ? c.v.o2 + '%' : c.v.bg}</div><small>${c.k === 'bp' ? `mmHg &nbsp;&middot;&nbsp; Pulse ${c.v.hr} bpm` : c.k === 'wt' ? 'lb' : c.k === 'o2' ? `SpO2 &nbsp;&middot;&nbsp; Pulse ${c.v.hr} bpm` : 'mg/dL'}</small><small style="margin-top:5px">${clock()}</small>`),
       wait: c => screen(`Please take your<br>${NAME[c.k]}...`),
       dim: () => screen(''),
     };
@@ -382,7 +397,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
 
     // dial-up to the Nursing Center, then call then()
     const dial = (then, first) => { const n = st.prefix === 'NONE' ? '' : st.prefix;
-      step(msg(`<b>Please wait,<br>dialing the Nursing Center...</b><small style="margin-top:10px">${esc(n)}1-800-555-0133</small>`), 1700, () =>
+      step(msg(`<b>Please wait,<br>dialing the Nursing Center...</b><small style="margin-top:6px">${esc(n)}1-800-555-0133</small>`), 1700, () =>
       step(msg('<b>Connecting<br>to the Nursing Center</b>'), 1500, () =>
       step(msg(first ? '<b>Sending and receiving your data</b>' : '<b>Sending your data</b>'), 1700, () => { sendAll();
       step(msg('<b>Connection to the<br>Nursing Center<br>was successful</b>'), 2000, then); }))); };
@@ -405,7 +420,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
       greet: (c, k) => { if (k !== 'left' && k !== 'right') return; const d = day(); d.ans = [['How are you feeling today?', k === 'left' ? 'Not so good' : 'Good']]; save(); show({ id: 'q', list: todaysQs(), n: 0 }); },
       q: (c, k) => { if (k !== 'left' && k !== 'right') return; const d = day(); d.ans.push([c.list[c.n], k === 'left' ? 'No' : 'Yes']); save();
         if (c.n + 1 < c.list.length) { c.n++; draw(); } else { d.qdone = 1; save(); step(msg('<b>Your Questions are<br>complete!</b>'), 2400, daily); } },
-      dim: (c, k) => { if (k !== 'i') return; const d = day(); if (!d.done) return daily(); show(msg(`<b>You are all done for today.</b><small style="margin-top:10px">Your next session starts tomorrow at 6:00 AM.<br>You can still use your devices at any time.</small>`)); dimSoon(15000); },
+      dim: (c, k) => { if (k !== 'i') return; const d = day(); if (!d.done) return daily(); show(msg(`<b>You are all done for today.</b><small style="margin-top:6px">Your next session starts tomorrow at 6:00 AM.<br>You can still use your devices at any time.</small>`)); dimSoon(15000); },
       msg: (c, k) => { if (k === 'i' && day().done) dimSoon(15000); },
     };
     const press = k => { if (!power || !cur) return; (K[cur.id] || (() => { }))(cur, k); };
@@ -415,7 +430,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     const boot = () => { clearTimers(); clearTimeout(dimT); power = true; step({ id: 'boot' }, 2600, () => step({ id: 'ver' }, 3200, afterBoot)); };
 
     return {
-      boot, restart: boot,
+      boot, restart: boot, paint: lcd.paint,
       // the V200 takes readings at any time, even while dim
       take(k, v) { if (!power || !cur || ['boot', 'ver', 'prefix'].includes(cur.id)) return false;
         addLog(k, v); showSent(); clearTimeout(dimT);
@@ -488,8 +503,8 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   // shrink the monitor to fit narrow windows (such as the VA desktop browser)
   const fit = () => { const m = document.querySelector('main'); m.style.zoom = 1; const w = m.querySelector('.v1, .v2').offsetWidth + 20, avail = document.documentElement.clientWidth - 350, dpr = window.devicePixelRatio || 1;
     let z = Math.min(1, Math.max(.45, avail / w));
-    // Fauxterion 100: zoom = k / (2 x device pixel ratio), the largest whole k that fits, so its 240 x 180 screen stays pixel-exact
-    if (MODEL === '100') { let k = 0; for (let n = 2; n <= 8; n++) if (n / (2 * dpr) * w <= avail && n / (2 * dpr) <= 1.25) k = n; if (k) z = k / (2 * dpr); }
+    // zoom is chosen so each screen pixel is a whole number of device pixels when the window allows it
+    { const lw = MODEL === '100' ? 240 : 320; let best = 0; for (let n = 1; n <= 8; n++) { const zz = n * lw / (480 * dpr); if (zz >= .7 && zz <= 1.25 && zz * w <= avail) best = zz; } if (best) z = best; }
     m.style.zoom = z; dev.paint && dev.paint(); };
   addEventListener('resize', () => requestAnimationFrame(fit));
   $('dPt').onchange = e => { st.pt = e.target.value; save(); start(); };
