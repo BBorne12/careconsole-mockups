@@ -29,41 +29,37 @@
   .kbd { font-size: 11px; color: #6b7684; line-height: 1.5; margin-top: 10px; } .kbd b { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid #c7cfd8; border-radius: 3px; background: #f6f8fa; text-align: center; font-weight: 600; }
   main { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 
-  /* ---------- Fauxterion 100: off-white wedge, sloped face with screen and keypad, button tray below ---------- */
+  /* ---------- Fauxterion 100: one rounded cream shell; sloped top face with the screen and a flat membrane keypad; front band with oval buttons ---------- */
   .v1wrap { display: flex; flex-direction: column; align-items: center; }
-  .v1 { width: 800px; position: relative; filter: drop-shadow(0 18px 22px rgba(0,0,0,.22)); }
-  .v1 .face { margin: 0 34px; padding: 16px 22px 18px; border-radius: 40px 40px 6px 6px; position: relative;
-    background: linear-gradient(180deg, #fbfbf8 0%, #efeee9 60%, #e6e5df 100%); box-shadow: inset 0 2px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.08); }
-  .v1 .face::before { content: ''; position: absolute; left: 12px; right: 12px; top: 8px; bottom: 8px; border-radius: 32px 32px 4px 4px; border: 1px solid rgba(0,0,0,.07); pointer-events: none; }
-  .v1 .brand { display: flex; align-items: center; gap: 7px; font: 700 21px/1 'Segoe UI', Arial; color: #1f5f8b; letter-spacing: -.5px; margin: 0 0 9px 4px; }
-  .v1 .brand span { color: #8fb2c9; font-weight: 300; letter-spacing: 0; } .v1 .brand i { font: 600 7.5px/1 Arial; color: #fff; background: radial-gradient(circle at 40% 35%, #5fb3e6, #1f6aa5); width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; }
-  .v1 .top { display: flex; gap: 22px; align-items: stretch; }
-  .v1 .bezel { padding: 9px; border-radius: 6px; background: linear-gradient(180deg, #d9d8d2, #cfcec7); box-shadow: inset 0 2px 4px rgba(0,0,0,.25), 0 1px 0 #fff; }
-  .scr { width: 480px; height: 360px; position: relative; background: #252b33; overflow: hidden; box-shadow: inset 0 0 0 2px #1a1e24; }
-  .scr canvas { display: block; width: 480px; height: 360px; image-rendering: pixelated; filter: grayscale(1) contrast(2.6) brightness(1.05); }
-  .scr .tint { position: absolute; inset: 0; background: #c3c7c4; mix-blend-mode: multiply; pointer-events: none; }
-  .scr .grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(255,255,255,.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.13) 1px, transparent 1px); background-size: 2px 2px; }
-  .scr .glare { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(155deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 40%); }
-  .scr.dark canvas, .scr.dark .tint, .scr.dark .grid { visibility: hidden; }
+  .v1 { position: relative; filter: drop-shadow(0 22px 26px rgba(0,0,0,.24)); }
+  .v1 .shell { border-radius: 58px 58px 44px 44px; overflow: hidden; background: #ecebe5; box-shadow: inset 0 3px 0 #fff, inset 3px 0 0 rgba(255,255,255,.7), inset -3px 0 4px rgba(0,0,0,.06); }
+  .v1 .tf { padding: 26px 42px 22px; background: linear-gradient(180deg, #faf9f5 0%, #f3f2ec 55%, #ebe9e2 100%); border-radius: 58px 58px 26px 26px; box-shadow: inset 0 -2px 0 rgba(255,255,255,.9), 0 3px 4px rgba(0,0,0,.10); position: relative; z-index: 1; }
+  .v1 .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 12px 6px; font: 700 23px/1 'Segoe UI', Arial; color: #2f8fb8; letter-spacing: -.6px; }
+  .v1 .brand span { color: transparent; -webkit-text-stroke: .9px #6fb3d2; font-weight: 600; letter-spacing: 0; margin-left: -6px; }
+  .v1 .brand i { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #6cc8ee, #1f8fc4 70%); color: #e9f7fd; font: italic 700 10px/34px Georgia, serif; text-align: center; box-shadow: inset 0 -2px 3px rgba(0,0,0,.2); }
+  .v1 .top { display: flex; gap: 28px; align-items: stretch; } .v1 .bezel { align-self: flex-start; }
+  .v1 .bezel { padding: 8px; border-radius: 4px; background: linear-gradient(180deg, #dcdcd8, #d0d0cb); box-shadow: inset 0 1px 3px rgba(0,0,0,.28), 0 1px 0 #fff; }
+  .scr { width: 480px; height: 360px; position: relative; background: #20262f; overflow: hidden; }
+  .scr canvas { display: block; width: 480px; height: 360px; image-rendering: pixelated; }
+  .scr .glare { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 45%); }
+  .scr.dark canvas { visibility: hidden; }
   #lcd { position: absolute; left: -10000px; top: 0; }
-  .v1 .side { flex: 1; display: flex; flex-direction: column; }
-  .v1 .kpad { flex: 1; border-radius: 8px; padding: 8px 12px 12px; background: linear-gradient(180deg, #e2e1db, #d8d7d0); box-shadow: inset 0 1px 3px rgba(0,0,0,.2), 0 1px 0 #fff; }
-  .leds { display: flex; justify-content: space-around; margin: 0 0 10px; font: 600 7.5px/1 Arial; color: #6b6b66; letter-spacing: .3px; text-align: center; }
-  .led { width: 8px; height: 8px; border-radius: 50%; margin: 4px auto 0; background: #b9b8b1; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); }
-  .led.g { background: #39d961; box-shadow: 0 0 7px #39d961; } .led.r { background: #ff3b30; box-shadow: 0 0 8px #ff3b30; } .led.y { background: #ffb300; box-shadow: 0 0 7px #ffb300; }
-  @keyframes blink { 50% { opacity: .25; } }
-  .keys { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 11px; }
-  .keys button, .tray1 button, .v2 button { font: inherit; cursor: pointer; }
-  .keys button { width: 42px; height: 42px; border-radius: 50%; justify-self: center; border: 1px solid #a9a8a1; background: radial-gradient(circle at 42% 35%, #fbfbf9 0%, #e4e3de 60%, #cfcec8 100%); color: #4a4a47; font: 400 19px/1 'Segoe UI', Arial; box-shadow: 0 2px 0 #a3a29b, 0 3px 4px rgba(0,0,0,.15); }
-  .keys button:active, .tray1 button:active { transform: translateY(2px); box-shadow: none; }
-  .v1 .lip { height: 70px; margin: 0; border-radius: 6px 6px 18px 18px; position: relative; display: flex; align-items: center; padding: 0 44px;
-    background: linear-gradient(180deg, #e9e8e2 0%, #f3f2ee 30%, #dddcd5 100%); box-shadow: inset 0 2px 0 rgba(0,0,0,.08), inset 0 -3px 0 #c9c8c1; }
-  .tray1 { display: flex; gap: 22px; align-items: center; padding: 9px 26px; border-radius: 22px; background: linear-gradient(180deg, #d2d1ca, #dfded8); box-shadow: inset 0 2px 4px rgba(0,0,0,.22), 0 1px 0 #fff; }
-  .tray1 button { width: 64px; height: 28px; border-radius: 14px; border: 1px solid #9f9e97; background: linear-gradient(180deg, #f1f0ec, #c9c8c1); color: #55554f; font-size: 13px; box-shadow: 0 2px 0 #9f9e97; }
-  .tray1 .cx { background: linear-gradient(180deg, #f6a5a0, #e0675f); border-color: #b8453d; color: #fff; font: 700 9px Arial; letter-spacing: .3px; box-shadow: 0 2px 0 #b8453d; }
-  .tray1 .okb { background: linear-gradient(180deg, #b7ecc5, #6fcf8d); border-color: #3f9e5c; color: #fff; font: 700 11px Arial; box-shadow: 0 2px 0 #3f9e5c; }
-  .grille { position: absolute; right: 48px; bottom: 14px; width: 92px; height: 16px; background-image: radial-gradient(circle, #8f8e88 1.1px, transparent 1.3px); background-size: 5px 5px; opacity: .8; }
-  .sidectl { display: flex; gap: 26px; align-items: center; margin-top: 14px; font: 600 10px Arial; color: #6b7684; letter-spacing: .4px; }
+  .v1 .kpad { width: 232px; border-radius: 3px; padding: 14px 18px 0; background: linear-gradient(180deg, #d8dadb, #cdd0d2); box-shadow: inset 0 0 0 1px rgba(0,0,0,.10), inset 0 1px 2px rgba(0,0,0,.18), 0 1px 0 #fff; }
+  .leds { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 26px; font: 600 7px/1 Arial; color: #707579; letter-spacing: .2px; text-align: center; }
+  .led { width: 6px; height: 6px; border-radius: 50%; margin: 5px auto 0; background: #3b3f42; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+  .led.g { background: #3ce06a; box-shadow: 0 0 6px #3ce06a; } .led.r { background: #ff4136; box-shadow: 0 0 7px #ff4136; } .led.y { background: #ffb300; box-shadow: 0 0 6px #ffb300; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 22px; }
+  .keys button, .row1 button, .v2 button { font: inherit; cursor: pointer; }
+  .keys button { width: 50px; height: 50px; border-radius: 50%; justify-self: center; padding: 0; border: 1.5px solid #8a8f93; background: radial-gradient(circle at 50% 40%, #e3e5e6, #d3d6d8 75%); color: #6a6f73; font: 300 25px/1 'Segoe UI', Arial; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+  .keys button:active { background: #bfc3c6; }
+  .v1 .fb { height: 148px; position: relative; background: linear-gradient(180deg, #e6e4dd 0%, #efeee8 22%, #eae8e1 70%, #dddbd3 100%); }
+  .row1 { position: absolute; left: 66px; top: 44px; display: flex; gap: 22px; align-items: center; }
+  .row1 button { width: 62px; height: 38px; border-radius: 50%; padding: 0; border: 1.5px solid #8d9295; background: radial-gradient(ellipse at 50% 35%, #b9bec1, #959b9f 80%); color: #2d3134; font-size: 12px; box-shadow: 0 2px 2px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.5); }
+  .row1 button:active { transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+  .row1 .cx { background: radial-gradient(ellipse at 50% 35%, #fbe0de, #f2bdb9 80%); border: 2px solid #d9534a; color: #d2443a; font: 700 7.5px/1 Arial; letter-spacing: .2px; }
+  .row1 .okb { background: radial-gradient(ellipse at 50% 35%, #8fe7cd, #4fcaa6 80%); border-color: #35a886; color: #f3fffb; font: 700 11px/1 Arial; }
+  .grille { position: absolute; right: 70px; bottom: 26px; width: 78px; height: 13px; border-radius: 2px; background: repeating-linear-gradient(90deg, #b9b8b2 0 2px, transparent 2px 4px); box-shadow: inset 0 1px 1px rgba(0,0,0,.2); opacity: .9; }
+  .sidectl { display: flex; gap: 26px; align-items: center; margin-top: 16px; font: 600 10px Arial; color: #6b7684; letter-spacing: .4px; }
   .sidectl input[type=range] { width: 90px; vertical-align: middle; }
   .sw { width: 52px; height: 22px; border-radius: 11px; background: #555; position: relative; cursor: pointer; border: 0; box-shadow: inset 0 1px 3px #000; vertical-align: middle; } .sw::after { content: ''; position: absolute; top: 3px; left: 4px; width: 20px; height: 16px; border-radius: 8px; background: #ddd; transition: left .15s; } .sw.on::after { left: 28px; }
 
@@ -199,13 +195,13 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   // =====================================================================================
   // Fauxterion 100: color screen, keypad, OK / Up / Down / CANCEL, three status lights
   // =====================================================================================
-  const LCSS = String.raw`.px { width: 240px; height: 180px; background: #fff; color: #000; font: 10px/1.18 Tahoma, Verdana, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  const LCSS = String.raw`.px { width: 240px; height: 180px; background: #fff; color: #000; font: 10px/1.2 Tahoma, Verdana, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
 .px * { box-sizing: border-box; }
-.px .hd { display: flex; justify-content: space-between; padding: 1px 3px 0; font-size: 9px; }
+.px .hd { display: flex; justify-content: space-between; padding: 0 3px; font-size: 10px; }
 .px .tt { background: #000; color: #fff; text-align: center; font-weight: 700; font-size: 11px; padding: 1px 0 2px; }
 .px .bd { flex: 1; padding: 3px 5px; overflow: hidden; position: relative; }
-.px .ft { height: 6px; background: #000; flex-shrink: 0; }
-.px .msg { margin: 1px 0 3px; } .px small { font-size: 9px; }
+.px .ft { height: 5px; background: #000; flex-shrink: 0; }
+.px .msg { margin: 1px 0 3px; } .px small { font-size: 10px; }
 .px .box { margin: 2px auto 0; width: 72%; border: 1px solid #000; }
 .px .box div { text-align: center; padding: 1px 0; border-top: 1px solid #000; } .px .box div:first-child { border-top: 0; }
 .px .sel { background: #000; color: #fff; }
@@ -214,10 +210,10 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
 .px .big { text-align: center; font-size: 22px; font-weight: 700; margin: 4px 0 0; } .px .sub { text-align: center; }
 .px .entry { margin: 5px auto; width: 92px; border: 2px solid #000; text-align: right; font: 700 18px/22px 'Courier New', monospace; padding: 0 5px; height: 26px; }
 .px .pic { display: flex; justify-content: center; margin: 2px 0; } .px .pic svg { width: 112px; height: 58px; border: 1px solid #000; }
-.px .stat { text-align: center; font-size: 9px; } .px .ok { font-weight: 700; }
+.px .stat { text-align: center; font-size: 10px; } .px .ok { font-weight: 700; }
 .px .chev { display: flex; justify-content: center; gap: 3px; margin-top: 10px; } .px .chev svg { width: 32px; height: 26px; }
 .px .blk { margin: 8px 4px; height: 26px; border: 3px double #000; background: #000; }
-.px .am { display: grid; grid-template-columns: 13px 1fr auto; padding: 1px 2px; border-bottom: 1px solid #000; font-size: 9px; line-height: 1.1; } .px .am small { grid-column: 2 / 4; font-size: 9px; }`;
+.px .am { display: grid; grid-template-columns: 13px 1fr auto; padding: 1px 2px; border-bottom: 1px solid #000; font-size: 10px; line-height: 1.1; } .px .am small { grid-column: 2 / 4; font-size: 10px; }`;
   { const el = document.createElement('style'); el.textContent = LCSS; document.head.appendChild(el); }
 
   function V100() {
@@ -233,21 +229,31 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     const unread = () => MSGS().some(m => !(st.read[st.pt] || {})[m.id]);
     const hdr = t => `<div class="hd"><span>${esc(P().first)} ${esc(P().last)}</span><span>${DATE}</span><span>${clock()}</span></div><div class="tt">${t}</div>`;
 
-    $('dev').innerHTML = `<div class="v1wrap"><div class="v1">
-      <div class="face"><div class="brand">Fauxterion<span>100</span><i>FAUX</i></div>
-        <div class="top"><div class="bezel"><div class="scr" id="scr"><canvas id="lcdc" width="240" height="180" aria-hidden="true"></canvas><div class="tint"></div><div class="grid"></div><div class="glare"></div></div><div class="px" id="lcd" role="status" aria-live="polite"></div></div>
-          <div class="side"><div class="kpad"><div class="leds"><div>MESSAGE<div class="led" id="lM"></div></div><div>SCHEDULE<div class="led" id="lS"></div></div><div>POWER<div class="led" id="lP"></div></div></div>
-            <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'C'].map(k => `<button data-k="${k}" aria-label="Key ${k}">${k}</button>`).join('')}</div></div></div></div></div>
-      <div class="lip"><div class="tray1"><button class="cx" data-k="cancel">CANCEL</button><button data-k="up" aria-label="Up">&#9650;</button><button data-k="down" aria-label="Down">&#9660;</button><button class="okb" data-k="ok">OK</button></div><div class="grille"></div></div></div>
+    $('dev').innerHTML = `<div class="v1wrap"><div class="v1"><div class="shell">
+      <div class="tf"><div class="brand">Fauxterion<span>100</span><i>fx</i></div>
+        <div class="top"><div class="bezel"><div class="scr" id="scr"><canvas id="lcdc" width="480" height="360" aria-hidden="true"></canvas><div class="glare"></div></div><div class="px" id="lcd" role="status" aria-live="polite"></div></div>
+          <div class="kpad"><div class="leds"><div>MESSAGE<div class="led" id="lM"></div></div><div>SCHEDULE<div class="led" id="lS"></div></div><div>POWER<div class="led" id="lP"></div></div></div>
+            <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'C'].map(k => `<button data-k="${k}" aria-label="Key ${k}">${k}</button>`).join('')}</div></div></div></div>
+      <div class="fb"><div class="row1"><button class="cx" data-k="cancel">CANCEL</button><button data-k="up" aria-label="Up">&#9650;</button><button data-k="down" aria-label="Down">&#9660;</button><button class="okb" data-k="ok">OK</button></div><div class="grille"></div></div></div></div>
       <div class="sidectl"><span>RIGHT SIDE OF MONITOR:</span><label>VOLUME <input type="range" min="0" max="3" value="2" aria-label="Volume"></label><span>POWER &nbsp;OFF <button class="sw on" id="pw" aria-label="Power switch"></button> ON</span></div></div>`;
 
-    // the screen is drawn at its real low resolution (240 x 180), then shown 2x with visible pixels
-    let rtok = 0;
-    const raster = () => { const src = $('lcd'), cv = $('lcdc'), t = ++rtok;
-      const xml = new XMLSerializer().serializeToString(src);
+    // The screen is laid out at its real resolution (240 x 180), reduced to 1-bit pixels (no antialiasing),
+    // then painted block by block at the canvas's actual device-pixel size so every pixel stays sharp.
+    let rtok = 0, bits = null;
+    const off = document.createElement('canvas'); off.width = 240; off.height = 180;
+    const LIT = [204, 208, 202], LITE = [192, 196, 190], INK = [30, 35, 33], INKE = [58, 63, 60];
+    const raster = () => { const t = ++rtok, xml = new XMLSerializer().serializeToString($('lcd'));
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><foreignObject width="240" height="180"><div xmlns="http://www.w3.org/1999/xhtml"><style>${LCSS}</style>${xml}</div></foreignObject></svg>`;
-      const img = new Image(); img.onload = () => { if (t !== rtok) return; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#fff'; c.fillRect(0, 0, 240, 180); c.drawImage(img, 0, 0); };
+      const img = new Image(); img.onload = () => { if (t !== rtok) return; const o = off.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#fff'; o.fillRect(0, 0, 240, 180); o.drawImage(img, 0, 0); bits = o.getImageData(0, 0, 240, 180).data; paint(); };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
+    // the page zoom is chosen so each screen pixel is a whole number (k) of device pixels
+    const paint = () => { const cv = $('lcdc'); if (!bits || !cv) return; const z = parseFloat(document.querySelector('main').style.zoom) || 1, k = Math.max(1, Math.round(2 * z * (window.devicePixelRatio || 1)));
+      const W = 240 * k, H = 180 * k; if (cv.width !== W) cv.width = W; if (cv.height !== H) cv.height = H;
+      const c = cv.getContext('2d'), out = c.createImageData(W, H), d = out.data, gap = k >= 3;
+      for (let Y = 0; Y < H; Y++) { const ly = (Y / k) | 0, ey = gap && Y % k === k - 1;
+        for (let X = 0; X < W; X++) { const lx = (X / k) | 0, i = (ly * 240 + lx) * 4, dark = bits[i] + bits[i + 1] + bits[i + 2] < 480, e = ey || (gap && X % k === k - 1);
+          const col = dark ? (e ? INKE : INK) : (e ? LITE : LIT), j = (Y * W + X) * 4; d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255; } }
+      c.putImageData(out, 0, 0); };
     const leds = () => { $('lP').className = 'led' + (power ? ' g' : ''); $('lS').className = 'led' + (power && !day().done ? ' y' : ''); $('lM').className = 'led' + (power && unread() ? ' r' : ''); };
     const draw = () => { const dark = !power || !cur || cur.id === 'sleep'; $('scr').classList.toggle('dark', dark); $('lcd').innerHTML = dark ? '' : R[cur.id](cur); if (!dark) raster(); leds(); };
     const show = s => { cur = s; draw(); poke(); };
@@ -326,7 +332,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     setInterval(() => { if (power && cur && !['send', 'sleep'].includes(cur.id)) draw(); }, 15000);
 
     return {
-      boot, restart: boot,
+      boot, restart: boot, paint,
       // a peripheral finished a measurement; the V100 only takes it while that measurement screen is showing
       take(k, v) { if (!power || !cur) return false; if ((cur.id === 'meas' || cur.id === 'man') && cur.k === k && !cur.got) { got(cur, v); return true; } return false; },
       newMsg() { const l = st.extra[st.pt] = st.extra[st.pt] || []; l.unshift({ id: 'x' + Date.now(), d: 'June 29 ' + clock().replace(' ', ''), who: 'Nurse Ben', s: 'Please call the clinic today.', b: 'I reviewed your answers and readings. Please call me at the clinic today so we can talk about your medicines.' }); save(); leds(); if (cur && cur.id === 'alist') { cur.list = MSGS(); draw(); } },
@@ -480,8 +486,12 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   $('dRestart').textContent = MODEL === '100' ? 'Turn the monitor off and on' : 'Unplug and plug in the monitor';
   const start = () => { clearTimers(); Object.keys(pt).forEach(k => Array.isArray(pt[k]) && ptClear(k)); pt.bpRun = 0; pt.bgV = null; dev = MODEL === '100' ? V100() : V200(); tray(); showSent(); $('dKeys').innerHTML = dev.keysHelp; $('dMsg').hidden = MODEL !== '100'; fit(); dev.boot(); };
   // shrink the monitor to fit narrow windows (such as the VA desktop browser)
-  const fit = () => { const z = Math.min(1, Math.max(.5, (innerWidth - 330) / (MODEL === '100' ? 810 : 640))); document.querySelector('main').style.zoom = z; };
-  addEventListener('resize', fit);
+  const fit = () => { const m = document.querySelector('main'); m.style.zoom = 1; const w = m.querySelector('.v1, .v2').offsetWidth + 20, avail = document.documentElement.clientWidth - 350, dpr = window.devicePixelRatio || 1;
+    let z = Math.min(1, Math.max(.45, avail / w));
+    // Fauxterion 100: zoom = k / (2 x device pixel ratio), the largest whole k that fits, so its 240 x 180 screen stays pixel-exact
+    if (MODEL === '100') { let k = 0; for (let n = 2; n <= 8; n++) if (n / (2 * dpr) * w <= avail && n / (2 * dpr) <= 1.25) k = n; if (k) z = k / (2 * dpr); }
+    m.style.zoom = z; dev.paint && dev.paint(); };
+  addEventListener('resize', () => requestAnimationFrame(fit));
   $('dPt').onchange = e => { st.pt = e.target.value; save(); start(); };
   $('dRestart').onclick = () => { clearTimers(); dev.restart(); };
   $('dAgain').onclick = () => { delete st.days[st.pt]; save(); setJ(LOG, getJ(LOG, []).filter(r => !(r.m === MODEL && r.pt === st.pt && r.i === TODAY))); start(); };
