@@ -8,10 +8,10 @@
   if (!ok) { document.documentElement.style.display = 'none'; if (window.top === window) location.replace('va-desktop.html'); } })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DrFaux 3 - Patient App</title>
+<title>DrCloud 3 - Patient App</title>
 <!--
-  DrFaux 3: a mockup of a remote patient monitoring app (Bluetooth device measurements, Autopilot,
-  schedule, log book, settings) for the simulated VA desktop. "DrFaux" is a fictional vendor.
+  DrCloud 3: a mockup of a remote patient monitoring app (Bluetooth device measurements, Autopilot,
+  schedule, log book, settings) for the simulated VA desktop. "DrCloud" is a fictional vendor.
   All patients and readings are synthetic (shared CC-DATA block); measurements taken in the app
   are kept in localStorage (dk* keys).
 -->
@@ -89,8 +89,8 @@
 </head>
 <body>
 <aside id="demo" aria-label="Demo controls">
-  <h3>DrFaux 3 demo</h3>
-  <p>Patient monitoring app mockup. DrFaux is a fictional vendor; all patients and readings are synthetic. Any username and password sign in (or any phone, date of birth and 6-digit code).</p>
+  <h3>DrCloud 3 demo</h3>
+  <p>Patient monitoring app mockup. DrCloud is a fictional vendor; all patients and readings are synthetic. Any username and password sign in (or any phone, date of birth and 6-digit code).</p>
   <label for="dPt">Signed-in patient</label><select id="dPt"></select>
   <button id="dOut">Log out</button>
   <button id="dReset">Reset this app's data</button>
@@ -184,14 +184,14 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
   const S = {};
 
   // ---------- screens ----------
-  S.login = () => { bar(true); return `<div class="login">${hdrPlain('Login')}<div class="brand"><div class="k">D</div><b>DrFaux</b></div>
+  S.login = () => { bar(true); return `<div class="login">${hdrPlain('Login')}<div class="brand"><div class="k">D</div><b>DrCloud</b></div>
     <div class="fl">Username</div><div class="inp"><span class="i">&#128100;</span><input id="lUser" autocomplete="off" aria-label="Username"></div>
     <div class="fl">Password</div><div class="inp"><span class="i">&#128274;</span><input id="lPass" type="password" aria-label="Password"><a class="i" data-act="eye" style="cursor:pointer" aria-label="Show password">&#128065;</a></div>
     <div class="err" id="lErr"></div><button class="btn" data-act="login">Login</button>
     <div class="rlinks"><a class="lnk" data-act="otp">Login with OTP</a><a class="lnk" data-act="getPw">Get password by OTP</a></div>
     <div class="ver">Android 14 - Version: ${VERSION}</div></div>`; };
   const hdrPlain = t => `<div class="hdr" style="margin:0 -22px"><a data-act="${stack.length > 1 ? 'back' : ''}">${stack.length > 1 ? '&#8592;' : ''}</a><span class="t">${t}</span><a class="help" data-act="help">?</a></div>`;
-  S.otp = a => { bar(true); return `<div class="login">${hdrPlain(a.pw ? 'Get password by OTP' : 'Login with OTP')}<div class="brand"><div class="k">D</div><b>DrFaux</b></div>${a.sent
+  S.otp = a => { bar(true); return `<div class="login">${hdrPlain(a.pw ? 'Get password by OTP' : 'Login with OTP')}<div class="brand"><div class="k">D</div><b>DrCloud</b></div>${a.sent
       ? `<p style="text-align:center;font-size:13px;color:#555">Enter the 6-digit code we sent to ${esc(a.phone)}.</p><div class="otp">${[0, 1, 2, 3, 4, 5].map(i => `<input data-otp="${i}" inputmode="numeric" maxlength="1" aria-label="Code digit ${i + 1}">`).join('')}</div><div class="err" id="oErr" style="text-align:center"></div><button class="btn" data-act="otpVerify">${a.pw ? 'Get Password' : 'Login'}</button><div class="rlinks" style="align-items:center"><a class="lnk" data-act="otpResend">Resend code</a></div>`
       : `<div class="fl">Phone Number</div><div class="inp"><span class="i">&#128241;</span><input id="oPhone" inputmode="tel" placeholder="+1-123-456-7890" aria-label="Phone number"></div>
         <div class="fl">Date of Birth</div><div class="inp"><span class="i">&#128197;</span><input id="oDob" placeholder="MM/DD/YYYY" aria-label="Date of birth"></div>
@@ -265,7 +265,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     home: ['Home', 'Tap GO to take your next scheduled measurement. Autopilot takes all of your measurements in order. Log Book shows everything you have sent.'],
     devices: ['Device management', 'Your paired Bluetooth devices. Tap a device to take a measurement or enter one by hand. Tap Add Device to pair a new one.'],
     measure: ['Taking a measurement', 'Turn on the device and keep it within a few feet of the phone. Stay still and do not talk until the measurement is complete.'],
-    def: ['Need help?', 'Call your VA care team, or DrFaux Support at 1-800-555-0134. In an emergency, call 911.'],
+    def: ['Need help?', 'Call your VA care team, or DrCloud Support at 1-800-555-0134. In an emergency, call 911.'],
   };
 
   function bar(light) { $('sbar').className = 'sbar' + (light ? '' : ''); }
@@ -324,7 +324,7 @@ var CC_RAW=[{"id":"robert","first":"Robert","last":"Hale","prog":"HTN","vit":[["
     otpSend() { const ph = $('oPhone').value.trim(), dob = $('oDob').value.trim(); if (ph.replace(/\D/g, '').length < 10 || !/^\d{2}\/\d{2}\/\d{4}$/.test(dob)) { $('oErr').textContent = 'Enter your 10-digit phone number and date of birth (MM/DD/YYYY).'; return; } const top = stack[stack.length - 1]; top.a.sent = 1; top.a.phone = '***-***-' + ph.replace(/\D/g, '').slice(-4); render(); toast('Code sent by text message'); const f = document.querySelector('[data-otp="0"]'); f && f.focus(); },
     otpResend: () => toast('A new code was sent'),
     otpVerify() { const c = [...document.querySelectorAll('[data-otp]')].map(i => i.value).join(''); if (!/^\d{6}$/.test(c)) { $('oErr').textContent = 'Enter the 6-digit code.'; return; } const top = stack[stack.length - 1]; if (top.a.pw) { stack = [{ s: 'login', a: {} }]; render(); toast('A temporary password was sent to your phone'); return; } sess.setItem('dkAuth', st.pt); root('home'); },
-    advanced: () => { sheet = ['Advanced', 'Server: rpm.drfaux.example (VA Demo)<br>Environment: Production<br>Change these only if your support team asks you to.']; render(); },
+    advanced: () => { sheet = ['Advanced', 'Server: rpm.drcloud.example (VA Demo)<br>Environment: Production<br>Change these only if your support team asks you to.']; render(); },
     loginSettings: () => { sheet = ['Settings', `Language: ${st.lang}<br>Units: ${st.units}<br>You can change these after you log in.`]; render(); },
     help() { const s = (stack[stack.length - 1] || {}).s; sheet = HELP[s] || HELP.def; render(); },
     sheetClose() { sheet = null; render(); },
