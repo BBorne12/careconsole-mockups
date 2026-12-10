@@ -216,7 +216,7 @@ table.t th{background:var(--purple);color:#fff;padding:5px 6px;text-align:left}
 table.t td{padding:5px 6px;border-bottom:1px solid var(--line)}
 table.t tr:nth-child(even) td{background:#f6f6f6}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;max-width:min(560px,92vw);z-index:90;display:none;box-shadow:0 6px 24px #0006;line-height:1.4}
-#exMail{color:var(--purple);font-weight:700}
+
 #lightbox{background:rgba(0,0,0,.85);align-items:flex-start;justify-content:flex-start;overflow:auto;padding:0;cursor:zoom-out}
 #lightbox img{max-width:none;display:block;margin:0 auto;background:#fff}
 #lightbox .x{position:fixed;top:10px;right:16px;color:#fff;font-size:12px;background:#000a;padding:5px 10px;border-radius:5px}
@@ -319,14 +319,16 @@ table.t tr:nth-child(even) td{background:#f6f6f6}
 <!-- Export modal -->
 <div class="modal" id="exportModal">
   <div class="box" style="width:min(500px,100%)">
-    <h2>Export your scores</h2>
+    <h2>Submit your scores</h2>
     <p id="exSummary"></p>
-    <h3 style="margin-top:12px">Step 1 · Download</h3>
-    <div class="row"><button class="btn" id="exDl">⬇ Download my scores (CSV)</button></div>
+    <h3 style="margin-top:12px">Step 1 · Submit to GitHub</h3>
+    <div class="row"><button class="btn" id="exGh">Submit my scores to GitHub</button></div>
+    <p style="font-size:12px;color:var(--g2)">Opens a new GitHub issue with your scores already filled in. Sign in to GitHub if asked, then click <b>Create</b> (or <b>Submit new issue</b>). Do not change the text in the box. You can submit again later; the newest score for each run counts.</p>
+    <p id="exGhMsg" style="font-size:12px;color:var(--warn)"></p>
+    <p style="font-size:12px;color:var(--g2)"><b>Note:</b> issues in this repository are public, so your rater ID, scores and notes can be seen by anyone.</p>
+    <h3>Step 2 · Keep a copy (optional)</h3>
+    <div class="row"><button class="btn ghost" id="exDl">⬇ Download my scores (CSV)</button></div>
     <p style="font-size:12px;color:var(--g2)">Includes every run and every answer you have entered. Opens in Excel.</p>
-    <h3>Step 2 · Send the file to</h3>
-    <p style="font-size:16px;margin:6px 0"><a id="exMail" href="#"></a></p>
-    <p style="font-size:12px;color:var(--g2)">Click the address to open a new email, then attach the CSV you just downloaded (look in your Downloads folder). If nothing opens, copy the address and attach the file in your own email.</p>
     <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close="exportModal">Close</button></div>
   </div>
 </div>
@@ -341,7 +343,7 @@ table.t tr:nth-child(even) td{background:#f6f6f6}
     <div class="row"><input type="file" id="tRestore" accept=".csv,.json"><span id="tRestoreMsg" style="font-size:12px"></span></div>
 
     <h3>Coordinator: combine rater files</h3>
-    <p>Load several rater CSV exports to see a combined summary and download one analysis-ready CSV (one row per rater × run).</p>
+    <p>Submitted scores are collected on the <a href="aiabe-results.html" style="color:var(--purple);font-weight:700">Ai Abe Results</a> page. You can also load several rater CSV exports to see a combined summary and download one analysis-ready CSV (one row per rater × run).</p>
     <div class="row"><input type="file" id="cFiles" accept=".csv,.json" multiple></div>
     <div id="cOut"></div>
 
@@ -412,7 +414,8 @@ const BRIEFS = {
   TEST:'Test mode: scores are saved like real ones. Use a Test rater ID so they are easy to exclude.'
 };
 const APP_VERSION = '0.2-prototype';
-const COORD_EMAIL = 'kasey.morris@afs.com'; // where raters send their exported CSV
+// Scores are submitted as GitHub issues in this repository; aiabe-results.html reads them back.
+const GH_REPO = 'BBorne12/careconsole-mockups', GH_TITLE = '[Ai Abe scores]';
 
 /* ===================== STATE / STORAGE ===================== */
 const KEY = 'aiabe_eval_proto_v1';
@@ -746,7 +749,7 @@ function goNext(){
   }
   if(idx<p.runs.length-1) switchRun(p.runs[idx+1].runId);
   else if(nextPersona()) switchPersona(nextPersona().id);
-  else { const c=progressCounts(); alert(`You are at the end of the set: ${c.done} of ${c.total} runs complete.\n\nNext: export your scores and send the file to the study coordinator.`); openExport(); }
+  else { const c=progressCounts(); alert(`You are at the end of the set: ${c.done} of ${c.total} runs complete.\n\nNext: submit your scores to GitHub.`); openExport(); }
 }
 function showPane(n){
   if(!isNarrow()) return;
@@ -788,16 +791,33 @@ function openExport(){
   if(!state.rater) return; flushSecs();
   const rows=myRows(); const done=rows.filter(r=>r.status==='Complete').length, started=rows.filter(r=>r.status!=='Not started').length;
   $('exSummary').innerHTML=`Rater <b>${esc(state.rater.id)}</b> · <b>${done}</b> of ${rows.length} runs complete`+(started>done?` · ${started-done} in progress`:'')+'.'+(done<rows.length?'<br><span style="color:var(--warn)">Some runs are not finished. You can still export now and export again later — send only your most recent file.</span>':'');
-  const subj=`Ai Abe evaluation scores – ${state.rater.id}`;
-  const body=`Hello,\r\n\r\nMy Ai Abe note evaluation scores are attached.\r\n\r\nRater ID: ${state.rater.id} (${state.rater.type})\r\nRuns complete: ${done} of ${rows.length}\r\n\r\n(Please attach the CSV file saved in my Downloads folder.)\r\n`;
-  const a=$('exMail'); a.textContent=COORD_EMAIL; a.href='mailto:'+COORD_EMAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+  $('exGhMsg').textContent='';
   $('exportModal').classList.add('on');
 }
 function exportCSV(){
   if(!state.rater) return; flushSecs();
   const name=`AiAbe_scores_${state.rater.id}_${stamp()}.csv`;
   download(name, toCSV(myRows()), 'text/csv;charset=utf-8'); markExported();
-  toast(`Downloaded ${name}. Now send it to ${COORD_EMAIL} (Step 2).`);
+  toast(`Downloaded ${name}.`);
+}
+function submitGitHub(){
+  if(!state.rater) return; flushSecs();
+  const rows=myRows().filter(r=>r.status!=='Not started');
+  if(!rows.length){ $('exGhMsg').textContent='Score at least one run before submitting.'; return; }
+  const done=rows.filter(r=>r.status==='Complete').length;
+  const csv=toCSV(rows).replace(/^\uFEFF/,'');
+  const title=`${GH_TITLE} ${state.rater.id} (${state.rater.type}) · ${done} complete · ${stamp()}`;
+  const body=`Ai Abe note evaluation scores, submitted from the evaluation prototype (version ${APP_VERSION}).\n\n`+
+    `Rater ID: ${state.rater.id} (${state.rater.type})\nRuns scored: ${rows.length}, complete: ${done}\n\n`+
+    `Please do not edit the block below. The results page reads it.\n\n\`\`\`aiabe-scores\n${csv}\n\`\`\`\n`;
+  let url=`https://github.com/${GH_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+  if(url.length>7500){
+    // too long for a link: copy the text and open an issue with just the title
+    try{ navigator.clipboard.writeText(body); }catch(e){}
+    url=`https://github.com/${GH_REPO}/issues/new?title=${encodeURIComponent(title)}`;
+    $('exGhMsg').textContent='Your scores are too long for a link, so they were copied. Paste them into the issue description (Ctrl+V), then click Create.';
+  }
+  window.open(url,'_blank','noopener'); markExported(); toast('Opened GitHub. Click Create to submit your scores.');
 }
 
 /* ===================== TOOLS ===================== */
@@ -938,7 +958,7 @@ function init(){
     else if(st.kind==='yn' && /^[yn]$/i.test(e.key)) choose(st,e.key.toUpperCase());
   });
 
-  $('btnExport').onclick=openExport; $('exDl').onclick=exportCSV;
+  $('btnExport').onclick=openExport; $('exDl').onclick=exportCSV; $('exGh').onclick=submitGitHub;
   $('btnTools').onclick=openTools;
   $('btnGuide').onclick=openGuide;
   $('raterChip').onclick=()=>openRater(!!state.rater);
