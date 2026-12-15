@@ -316,11 +316,10 @@ table.t tr:nth-child(even) td{background:#f6f6f6}
   <div class="box" style="width:min(500px,100%)">
     <h2>Submit your scores</h2>
     <p id="exSummary"></p>
-    <h3 style="margin-top:12px">Step 1 · Submit to GitHub</h3>
-    <div class="row"><button class="btn" id="exGh">Submit my scores to GitHub</button></div>
-    <p style="font-size:12px;color:var(--g2)">Opens a new GitHub issue with your scores already filled in. Sign in to GitHub if asked, then click <b>Create</b> (or <b>Submit new issue</b>). Do not change the text in the box. You can submit again later; the newest score for each run counts.</p>
-    <p id="exGhMsg" style="font-size:12px;color:var(--warn)"></p>
-    <p style="font-size:12px;color:var(--g2)"><b>Note:</b> issues in this repository are public, so your rater ID, scores and notes can be seen by anyone.</p>
+    <h3 style="margin-top:12px">Step 1 · Submit</h3>
+    <div class="row"><button class="btn" id="exSubmit">Submit my scores</button></div>
+    <p style="font-size:12px;color:var(--g2)">Sends your scores to the evaluation team. They show up on the results page right away. No account or sign-in is needed. You can submit again later; the newest score for each run counts.</p>
+    <p id="exMsg" style="font-size:12px;color:var(--warn)"></p>
     <h3>Step 2 · Keep a copy (optional)</h3>
     <div class="row"><button class="btn ghost" id="exDl">⬇ Download my scores (CSV)</button></div>
     <p style="font-size:12px;color:var(--g2)">Includes every run and every answer you have entered. Opens in Excel.</p>
@@ -409,8 +408,9 @@ const BRIEFS = {
   TEST:'Test mode: scores are saved like real ones. Use a Test rater ID so they are easy to exclude.'
 };
 const APP_VERSION = '0.2-prototype';
-// Scores are submitted as GitHub issues in this repository; aiabe-results.html reads them back.
-const GH_REPO = 'BBorne12/careconsole-mockups', GH_TITLE = '[Ai Abe scores]';
+// Scores are saved to a Supabase table (setup: supabase/aiabe_submissions.sql); aiabe-results.html reads them back.
+// The publishable key is meant for browsers: the table's access rules only allow adding and reading rows.
+const SUPABASE_URL = 'https://wfyjuogsigboldoeuwem.supabase.co', SUPABASE_KEY = 'sb_publishable_6m3fqArZ1ZI1H0ni5etPKQ_OXXKHQMI', SUPABASE_TABLE = 'aiabe_submissions';
 
 /* ===================== STATE / STORAGE ===================== */
 const KEY = 'aiabe_eval_proto_v1';
@@ -744,7 +744,7 @@ function goNext(){
   }
   if(idx<p.runs.length-1) switchRun(p.runs[idx+1].runId);
   else if(nextPersona()) switchPersona(nextPersona().id);
-  else { const c=progressCounts(); alert(`You are at the end of the set: ${c.done} of ${c.total} runs complete.\n\nNext: submit your scores to GitHub.`); openExport(); }
+  else { const c=progressCounts(); alert(`You are at the end of the set: ${c.done} of ${c.total} runs complete.\n\nNext: submit your scores.`); openExport(); }
 }
 function showPane(n){
   if(!isNarrow()) return;
@@ -785,8 +785,8 @@ function markExported(){ state.dirty=false; state.lastExport=new Date().toISOStr
 function openExport(){
   if(!state.rater) return; flushSecs();
   const rows=myRows(); const done=rows.filter(r=>r.status==='Complete').length, started=rows.filter(r=>r.status!=='Not started').length;
-  $('exSummary').innerHTML=`Rater <b>${esc(state.rater.id)}</b> · <b>${done}</b> of ${rows.length} runs complete`+(started>done?` · ${started-done} in progress`:'')+'.'+(done<rows.length?'<br><span style="color:var(--warn)">Some runs are not finished. You can still export now and export again later — send only your most recent file.</span>':'');
-  $('exGhMsg').textContent='';
+  $('exSummary').innerHTML=`Rater <b>${esc(state.rater.id)}</b> · <b>${done}</b> of ${rows.length} runs complete`+(started>done?` · ${started-done} in progress`:'')+'.'+(done<rows.length?'<br><span style="color:var(--warn)">Some runs are not finished. You can submit now and submit again later; the newest score for each run counts.</span>':'');
+  $('exMsg').textContent=''; $('exMsg').style.color='var(--warn)';
   $('exportModal').classList.add('on');
 }
 function exportCSV(){
@@ -795,24 +795,25 @@ function exportCSV(){
   download(name, toCSV(myRows()), 'text/csv;charset=utf-8'); markExported();
   toast(`Downloaded ${name}.`);
 }
-function submitGitHub(){
+async function submitScores(){
   if(!state.rater) return; flushSecs();
+  const msg=$('exMsg'), btn=$('exSubmit');
   const rows=myRows().filter(r=>r.status!=='Not started');
-  if(!rows.length){ $('exGhMsg').textContent='Score at least one run before submitting.'; return; }
+  if(!rows.length){ msg.style.color='var(--warn)'; msg.textContent='Score at least one run before submitting.'; return; }
   const done=rows.filter(r=>r.status==='Complete').length;
-  const csv=toCSV(rows).replace(/^\uFEFF/,'');
-  const title=`${GH_TITLE} ${state.rater.id} (${state.rater.type}) · ${done} complete · ${stamp()}`;
-  const body=`Ai Abe note evaluation scores, submitted from the evaluation prototype (version ${APP_VERSION}).\n\n`+
-    `Rater ID: ${state.rater.id} (${state.rater.type})\nRuns scored: ${rows.length}, complete: ${done}\n\n`+
-    `Please do not edit the block below. The results page reads it.\n\n\`\`\`aiabe-scores\n${csv}\n\`\`\`\n`;
-  let url=`https://github.com/${GH_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  if(url.length>7500){
-    // too long for a link: copy the text and open an issue with just the title
-    try{ navigator.clipboard.writeText(body); }catch(e){}
-    url=`https://github.com/${GH_REPO}/issues/new?title=${encodeURIComponent(title)}`;
-    $('exGhMsg').textContent='Your scores are too long for a link, so they were copied. Paste them into the issue description (Ctrl+V), then click Create.';
-  }
-  window.open(url,'_blank','noopener'); markExported(); toast('Opened GitHub. Click Create to submit your scores.');
+  btn.disabled=true; msg.style.color='var(--g2)'; msg.textContent='Submitting...';
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`,{method:'POST',
+      headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({rater_id:state.rater.id, rater_type:state.rater.type, runs_scored:rows.length, runs_complete:done, app_version:APP_VERSION, rows})});
+    if(!r.ok){ let d=''; try{ d=(await r.json()).message||''; }catch(e){} throw new Error(`the server answered ${r.status}${d?' ('+d+')':''}`); }
+    markExported();
+    msg.style.color='var(--ok)'; msg.textContent=`Submitted ${rows.length} run${rows.length===1?'':'s'} (${done} complete) at ${new Date().toLocaleTimeString()}. Thank you!`;
+    toast('Your scores were submitted.');
+  }catch(e){
+    msg.style.color='var(--bad)';
+    msg.textContent=`Could not submit: ${e.message}. Check your internet connection and try again. If it keeps failing, download your scores (Step 2) and send the file to the evaluation coordinator.`;
+  }finally{ btn.disabled=false; }
 }
 
 /* ===================== TOOLS ===================== */
@@ -953,7 +954,7 @@ function init(){
     else if(st.kind==='yn' && /^[yn]$/i.test(e.key)) choose(st,e.key.toUpperCase());
   });
 
-  $('btnExport').onclick=openExport; $('exDl').onclick=exportCSV; $('exGh').onclick=submitGitHub;
+  $('btnExport').onclick=openExport; $('exDl').onclick=exportCSV; $('exSubmit').onclick=submitScores;
   $('btnTools').onclick=openTools;
   $('btnGuide').onclick=openGuide;
   $('raterChip').onclick=()=>openRater(!!state.rater);

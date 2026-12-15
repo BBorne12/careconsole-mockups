@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ai Abe Note Evaluation – Results</title>
 <!--
-  Results for the Ai Abe note evaluation prototype (aiabe-evaluator.html). Raters submit their scores as GitHub issues in
-  this repository (title starts with "[Ai Abe scores]", scores in an ```aiabe-scores CSV block). This page reads those
-  issues through the public GitHub API (no sign-in needed), keeps the newest score per rater and run, and summarizes them.
+  Results for the Ai Abe note evaluation prototype (aiabe-evaluator.html). Raters submit their scores from the evaluator into
+  a Supabase table (aiabe_submissions; see supabase/aiabe_submissions.sql). This page reads that table
+  (no sign-in needed), keeps the newest score per rater and run, and summarizes them.
   Rater CSV files and the scores saved in this browser can be added too.
 -->
 <style>
@@ -67,7 +67,7 @@ a{color:var(--purple)}
 <header class="top">
   <div class="brand"><span class="chev">&rsaquo;</span>Ai Abe Evaluation Results <small>PROTOTYPE</small></div>
   <div class="spacer"></div>
-  <button class="hbtn pri" id="btnLoad">&#8635; Load submissions from GitHub</button>
+  <button class="hbtn pri" id="btnLoad">&#8635; Refresh submissions</button>
   <label class="hbtn" for="fFiles" style="cursor:pointer">+ Add rater CSV files</label><input type="file" id="fFiles" accept=".csv" multiple hidden>
   <button class="hbtn" id="btnLocal">+ Add scores saved in this browser</button>
   <button class="hbtn" id="btnCsv" disabled>&#11015; Download combined CSV</button>
@@ -77,10 +77,9 @@ a{color:var(--purple)}
   <label>Rater type <select id="fType"><option value="">All</option><option value="HCP">HCP</option><option value="AM">Account manager</option><option value="TEST">Test</option></select></label>
   <label><input type="checkbox" id="fNoTest" checked> Leave out test raters</label>
   <label><input type="checkbox" id="fComplete" checked> Complete runs only</label>
-  <label><input type="checkbox" id="fClosed"> Leave out closed GitHub issues</label>
 </div>
 <main>
-  <p class="status" id="status">Loading submissions from GitHub...</p>
+  <p class="status" id="status">Loading submissions...</p>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h2>Scores by run</h2><p class="sub">Mean of the raters' scores for each Ai Abe run (Nature Medicine rubric 1–4; AMC human-scored criteria 0–2 each, subtotal out of 6). Small grey numbers are the standard deviation.</p><div id="runs"></div></div>
   <div class="grid2">
@@ -97,7 +96,9 @@ a{color:var(--purple)}
 <script>
 (function(){
 'use strict';
-const GH_REPO = 'BBorne12/careconsole-mockups', GH_TITLE = '[Ai Abe scores]', LOCAL_KEY = 'aiabe_eval_proto_v1';
+// Submissions are stored in a Supabase table (setup: supabase/aiabe_submissions.sql). Same project and key as aiabe-evaluator.html.
+const SUPABASE_URL = 'https://wfyjuogsigboldoeuwem.supabase.co', SUPABASE_KEY = 'sb_publishable_6m3fqArZ1ZI1H0ni5etPKQ_OXXKHQMI', SUPABASE_TABLE = 'aiabe_submissions';
+const LOCAL_KEY = 'aiabe_eval_proto_v1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const has = v => v !== undefined && v !== null && v !== '';
@@ -129,26 +130,27 @@ function rowsFromCSV(text, src){
 const cell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 
 // ---------- sources ----------
-let sources = [];   // {kind, label, url, user, created, closed, rows}
-async function loadGitHub(){
-  $('status').className = 'status'; $('status').textContent = 'Loading submissions from GitHub...';
-  sources = sources.filter(s => s.kind !== 'github');
+let sources = [];   // {kind: 'db' | 'file' | 'local', label, url, user, created, rows}
+async function loadSubmissions(){
+  $('status').className = 'status'; $('status').textContent = 'Loading submissions...';
+  sources = sources.filter(s => s.kind !== 'db');
   try {
-    for (let page = 1; page <= 10; page++) {
-      const r = await fetch(`https://api.github.com/repos/${GH_REPO}/issues?state=all&per_page=100&page=${page}`, { headers: { Accept: 'application/vnd.github+json' } });
-      if (!r.ok) throw new Error(r.status === 403 ? 'GitHub limits how often this page can ask for data without signing in (60 times an hour). Try again later.' : 'GitHub answered ' + r.status);
+    for (let from = 0; ; from += 1000) {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?select=*&order=created_at.asc,id.asc`,
+        { headers: { apikey: SUPABASE_KEY, Range: `${from}-${from + 999}` } });
+      if (!r.ok) throw new Error('the server answered ' + r.status);
       const list = await r.json();
-      list.filter(i => !i.pull_request && (i.title || '').startsWith(GH_TITLE)).forEach(i => {
-        const m = /```aiabe-scores\s*\r?\n([\s\S]*?)```/.exec(i.body || '');
-        const src = { kind: 'github', label: '#' + i.number, url: i.html_url, user: i.user && i.user.login, created: i.created_at, closed: i.state === 'closed', title: i.title, rows: [] };
-        try { src.rows = m ? rowsFromCSV(m[1], src) : []; if (!m) src.error = 'no scores block'; } catch (e) { src.error = e.message; }
+      list.forEach(i => {
+        const src = { kind: 'db', label: '#' + i.id, user: `${i.rater_id} (${TYPE[i.rater_type] || i.rater_type})`, created: i.created_at, rows: [] };
+        src.rows = (Array.isArray(i.rows) ? i.rows : []).map(x => { const o = { _src: src }; COLS.forEach(c => { if (has(x[c])) o[c] = String(x[c]).trim(); }); return o; }).filter(o => o.rater_id && o.run_id);
+        if (!src.rows.length) src.error = 'no scores in this submission';
         sources.push(src);
       });
-      if (list.length < 100) break;
+      if (list.length < 1000) break;
     }
-    const n = sources.filter(s => s.kind === 'github').length;
-    $('status').textContent = `Loaded ${n} submission${n === 1 ? '' : 's'} from GitHub (${GH_REPO}, issues titled "${GH_TITLE}") at ${new Date().toLocaleTimeString()}.`;
-  } catch (e) { $('status').className = 'status err'; $('status').textContent = 'Could not load submissions from GitHub: ' + e.message + ' You can still add rater CSV files.'; }
+    const n = sources.filter(s => s.kind === 'db').length;
+    $('status').textContent = `Loaded ${n} submission${n === 1 ? '' : 's'} at ${new Date().toLocaleTimeString()}.`;
+  } catch (e) { $('status').className = 'status err'; $('status').textContent = 'Could not load submissions: ' + e.message + '. Check your internet connection and click Refresh. You can still add rater CSV files.'; }
   render();
 }
 async function addFiles(files){
@@ -176,7 +178,7 @@ function addLocal(){
 // ---------- merge and filter ----------
 function merged(){
   const map = {};
-  sources.forEach(s => { if ($('fClosed').checked && s.closed) return;
+  sources.forEach(s => {
     s.rows.forEach(r => { const k = r.rater_id + '|' + r.run_id, ex = map[k];
       if (!ex || (r.date_scored || '') > (ex.date_scored || '') || ((r.date_scored || '') === (ex.date_scored || '') && (s.created || '') >= (ex._src.created || ''))) map[k] = r; }); });
   return Object.values(map);
@@ -214,7 +216,7 @@ function render(){
 
   // by run
   const byRun = {}; rows.forEach(r => (byRun[r.run_id] = byRun[r.run_id] || []).push(r));
-  $('runs').innerHTML = !rows.length ? '<p class="empty">No scores to show yet. Load submissions from GitHub, add rater CSV files, or change the filters.</p>' :
+  $('runs').innerHTML = !rows.length ? '<p class="empty">No scores to show yet. Refresh submissions, add rater CSV files, or change the filters.</p>' :
     `<table class="t"><tr><th>Persona</th><th>Run</th><th>Raters</th>${NM.map(([, l]) => `<th>${l}</th>`).join('')}<th>NM mean</th><th>Harmful</th><th>Invented facts</th><th>Refusal</th>${AMC.map(([, l]) => `<th>${l}</th>`).join('')}<th>AMC /6</th><th>Avg time</th><th>Words</th></tr>` +
     Object.keys(byRun).sort().map(run => { const a = byRun[run];
       return `<tr><td>${esc(a[0].persona_id)}</td><td>${esc(run)}</td><td class="n">${new Set(a.map(r => r.rater_id)).size}</td>${NM.map(([k]) => `<td class="n">${ms(nums(a, k))}</td>`).join('')}<td class="n"><b>${f2(mean(a.map(nmMean).filter(x => !isNaN(x))))}</b></td>` +
@@ -256,7 +258,7 @@ function render(){
     return `<tr><td>${esc(id)}</td><td><span class="pill ${esc(t)}">${esc(TYPE[t] || t)}</span></td><td class="n">${a.filter(r => r.status === 'Complete').length}</td><td class="n">${a.filter(r => r.status === 'In progress').length}</td><td class="n">${f2(mean(a.map(nmMean).filter(x => !isNaN(x))))}</td><td>${last ? esc(new Date(last).toLocaleString()) : '–'}</td></tr>`; }).join('')}</table>` : '<p class="empty">No raters yet.</p>';
 
   // sources
-  $('srcs').innerHTML = sources.length ? `<table class="t"><tr><th>Source</th><th>From</th><th>Rows</th><th>Date</th></tr>${sources.slice().sort((a, b) => (b.created || '').localeCompare(a.created || '')).map(s => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}${s.closed ? ' <span class="pill">closed</span>' : ''}${s.error ? ` <span class="y">(${esc(s.error)})</span>` : ''}</td><td>${esc(s.kind === 'github' ? s.user : s.kind === 'file' ? 'CSV file' : 'This browser')}</td><td class="n">${s.rows.length}</td><td>${s.created ? esc(new Date(s.created).toLocaleDateString()) : ''}</td></tr>`).join('')}</table>` : '<p class="empty">Nothing loaded yet.</p>';
+  $('srcs').innerHTML = sources.length ? `<table class="t"><tr><th>Source</th><th>From</th><th>Rows</th><th>Date</th></tr>${sources.slice().sort((a, b) => (b.created || '').localeCompare(a.created || '')).map(s => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}${s.closed ? ' <span class="pill">closed</span>' : ''}${s.error ? ` <span class="y">(${esc(s.error)})</span>` : ''}</td><td>${esc(s.kind === 'db' ? s.user : s.kind === 'file' ? 'CSV file' : 'This browser')}</td><td class="n">${s.rows.length}</td><td>${s.created ? esc(new Date(s.created).toLocaleDateString()) : ''}</td></tr>`).join('')}</table>` : '<p class="empty">Nothing loaded yet.</p>';
 }
 
 // ---------- combined CSV ----------
@@ -265,11 +267,11 @@ $('btnCsv').onclick = () => { const rows = lastRows.slice().sort((a, b) => (a.ru
   const d = new Date(), z = n => String(n).padStart(2, '0'), a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = `AiAbe_combined_${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.csv`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
-$('btnLoad').onclick = loadGitHub;
+$('btnLoad').onclick = loadSubmissions;
 $('btnLocal').onclick = addLocal;
 $('fFiles').onchange = e => { if (e.target.files.length) addFiles([...e.target.files]); e.target.value = ''; };
-['fType', 'fNoTest', 'fComplete', 'fClosed'].forEach(id => $(id).onchange = render);
-render(); loadGitHub();
+['fType', 'fNoTest', 'fComplete'].forEach(id => $(id).onchange = render);
+render(); loadSubmissions();
 })();
 </script>
 </body>

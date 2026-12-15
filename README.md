@@ -11,6 +11,8 @@ All patients and data are **synthetic**; nothing connects to a real system.
 | `aiabe-evaluator.html` | **Ai Abe Note Evaluation** testing tool for raters. Opens from the VA desktop, or on its own at https://bborne12.github.io/careconsole-mockups/aiabe-evaluator.html |
 | `aiabe-results.html` | **Ai Abe Results** analysis page for the submitted scores. Opens from the VA desktop, or on its own at https://bborne12.github.io/careconsole-mockups/aiabe-results.html |
 
+**Ai Abe score storage:** the evaluator saves submissions to the `aiabe_submissions` table in the **classclaim** Supabase project, and the results page reads them from there. No GitHub account is needed for raters. Table setup and access rules: [supabase/aiabe_submissions.sql](supabase/aiabe_submissions.sql). To move to another Supabase project, run that SQL there and change `SUPABASE_URL` and `SUPABASE_KEY` at the top of the script in both pages.
+
 "Today" is simulated as **June 29, 2026**, the date of the latest sample readings (Jan 1 - Jun 29, 2026).
 
 ## Running
