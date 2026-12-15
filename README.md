@@ -8,6 +8,8 @@ All patients and data are **synthetic**; nothing connects to a real system.
 | `va-desktop.html` | A simulated VA Windows workstation behind a Windows-style lock screen. A browser window runs the CareConsole pages. Two EHR windows open from the taskbar: **CPRS** (create a progress note, paste text with 80-column wrap, save unsigned or sign) and a **PowerChart** look-alike for Oracle Health sites (Documentation > + Add, rich-text note, Save as In Progress or Sign/Submit). |
 | `worklist.html` | CareConsole Work List for nine sample patients, with expandable history (7/14/30 days), assess/acknowledge, filters, header menus, and the **Copy To CPRS** dialog that builds the CPRS report text. |
 | `patient-analysis.html` | Patient Analysis page (MONITOR > Patient Analysis Page): risk levels, trend, monthly summary, 6-month charts, events, DMP responses, and a BLUF + SBAR note (**Compile note**) that can be copied as 80-column plain text for CPRS. |
+| `aiabe-evaluator.html` | **Ai Abe Note Evaluation** testing tool for raters. Opens from the VA desktop, or on its own at https://bborne12.github.io/careconsole-mockups/aiabe-evaluator.html |
+| `aiabe-results.html` | **Ai Abe Results** analysis page for the submitted scores. Opens from the VA desktop, or on its own at https://bborne12.github.io/careconsole-mockups/aiabe-results.html |
 
 "Today" is simulated as **June 29, 2026**, the date of the latest sample readings (Jan 1 - Jun 29, 2026).
 
