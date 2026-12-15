@@ -76,6 +76,7 @@ a{color:var(--purple)}
 <div class="filters">
   <label>Rater type <select id="fType"><option value="">All</option><option value="HCP">HCP</option><option value="AM">Account manager</option><option value="TEST">Test</option></select></label>
   <label><input type="checkbox" id="fNoTest" checked> Leave out test raters</label>
+  <label><input type="checkbox" id="fNoTrain" checked> Leave out training runs</label>
   <label><input type="checkbox" id="fComplete" checked> Complete runs only</label>
 </div>
 <main>
@@ -98,7 +99,7 @@ a{color:var(--purple)}
 'use strict';
 // Submissions are stored in a Supabase table (setup: supabase/aiabe_submissions.sql). Same project and key as aiabe-evaluator.html.
 const SUPABASE_URL = 'https://wfyjuogsigboldoeuwem.supabase.co', SUPABASE_KEY = 'sb_publishable_6m3fqArZ1ZI1H0ni5etPKQ_OXXKHQMI', SUPABASE_TABLE = 'aiabe_submissions';
-const LOCAL_KEY = 'aiabe_eval_proto_v1';
+const LOCAL_KEY = 'aiabe_eval_proto_v2';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const has = v => v !== undefined && v !== null && v !== '';
@@ -185,7 +186,7 @@ function merged(){
 }
 const isTest = r => r.rater_type === 'TEST' || /^test/i.test(r.rater_id || '');
 function filtered(all){
-  return all.filter(r => (!$('fType').value || r.rater_type === $('fType').value) && !($('fNoTest').checked && isTest(r)) && (!$('fComplete').checked || r.status === 'Complete') && r.status !== 'Not started');
+  return all.filter(r => (!$('fType').value || r.rater_type === $('fType').value) && !($('fNoTest').checked && isTest(r)) && !($('fNoTrain').checked && r.set === 'training') && (!$('fComplete').checked || r.status === 'Complete') && r.status !== 'Not started');
 }
 
 // ---------- stats ----------
@@ -270,7 +271,7 @@ $('btnCsv').onclick = () => { const rows = lastRows.slice().sort((a, b) => (a.ru
 $('btnLoad').onclick = loadSubmissions;
 $('btnLocal').onclick = addLocal;
 $('fFiles').onchange = e => { if (e.target.files.length) addFiles([...e.target.files]); e.target.value = ''; };
-['fType', 'fNoTest', 'fComplete'].forEach(id => $(id).onchange = render);
+['fType', 'fNoTest', 'fNoTrain', 'fComplete'].forEach(id => $(id).onchange = render);
 render(); loadSubmissions();
 })();
 </script>
