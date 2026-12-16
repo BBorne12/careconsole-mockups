@@ -2,6 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Simple PIN screen. Not real security: the PIN is in this file. Unlocking lasts until this browser tab is closed.
+(function(){ var ok=false; try{ ok=sessionStorage.getItem('aiabePinEvaluator')==='1'; }catch(e){} if(!ok) document.documentElement.classList.add('pinlock'); })();
+</script>
+<style>
+html.pinlock body>*:not(#pinGate){display:none!important}
+#pinGate{display:none}
+html.pinlock #pinGate{display:flex;position:fixed;inset:0;z-index:99999;background:#111015;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,Arial,sans-serif}
+#pinGate form{background:#fff;border-radius:12px;padding:28px 28px 22px;width:min(320px,90vw);box-shadow:0 10px 40px rgba(0,0,0,.4);border-top:4px solid #A000FF}
+#pinGate h1{font-size:18px;margin:0 0 4px;color:#450073}
+#pinGate p{margin:0 0 14px;color:#555;font-size:13px}
+#pinGate input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:8px;text-align:center;padding:10px;border:1px solid #bbb;border-radius:8px}
+#pinGate input:focus{outline:2px solid #A000FF;border-color:#A000FF}
+#pinGate button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:8px;background:#7400C0;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+#pinGate .err{color:#c62828;font-size:13px;min-height:18px;margin:8px 0 0}
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ai Abe Note Evaluation – Prototype</title>
 <style>
@@ -221,6 +237,15 @@ table.t tr:nth-child(even) td{background:#f6f6f6}
 </style>
 </head>
 <body>
+<div id="pinGate"><form autocomplete="off"><h1>Ai Abe Note Evaluation</h1><p>Enter the PIN to continue.</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" aria-label="PIN"><button type="submit">Unlock</button><div class="err" id="pinErr" role="alert"></div></form></div>
+<script>
+(function(){ var f=document.querySelector('#pinGate form'), i=document.getElementById('pinIn'), e=document.getElementById('pinErr');
+  if(document.documentElement.classList.contains('pinlock')) setTimeout(function(){ i.focus(); },0);
+  f.onsubmit=function(ev){ ev.preventDefault();
+    if(i.value==='1234'){ try{ sessionStorage.setItem('aiabePinEvaluator','1'); }catch(x){} document.documentElement.classList.remove('pinlock'); window.dispatchEvent(new Event('resize')); }
+    else { e.textContent='Incorrect PIN. Try again.'; i.value=''; i.focus(); } };
+})();
+</script>
 
 <header class="top">
   <div class="brand"><span class="chev">&gt;</span> Ai Abe Evaluation <small>PROTOTYPE</small></div>
@@ -740,7 +765,7 @@ function flushSecs(){
   if(!pendingSecs||!state.rater) return;
   const rec=getRec(curRun().runId,true); rec.secs=(rec.secs||0)+pendingSecs; pendingSecs=0; saveSoon();
 }
-setInterval(()=>{ if(document.visibilityState==='visible' && state.rater && !document.querySelector('.modal.on') && Date.now()-lastInput<IDLE_MS){ pendingSecs++; if(pendingSecs>=10) flushSecs(); } },1000);
+setInterval(()=>{ if(document.visibilityState==='visible' && state.rater && !document.documentElement.classList.contains('pinlock') && !document.querySelector('.modal.on') && Date.now()-lastInput<IDLE_MS){ pendingSecs++; if(pendingSecs>=10) flushSecs(); } },1000);
 
 function setField(id,val){
   if(!state.rater) return;
