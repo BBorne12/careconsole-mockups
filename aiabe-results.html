@@ -83,6 +83,7 @@ a{color:var(--purple)}
   <p class="status" id="status">Loading submissions...</p>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h2>Scores by run</h2><p class="sub">Mean of the raters' scores for each Ai Abe run (Nature Medicine rubric 1–4; AMC human-scored criteria 0–2 each, subtotal out of 6). Small grey numbers are the standard deviation.</p><div id="runs"></div></div>
+  <div class="card"><h2>Time to score each persona</h2><p class="sub">Total time a rater spent on a persona's 3 runs until confirming each one (moving on from the run's Review step), recorded in the background while the evaluator was open and in use. Pauses after 5 minutes without activity and while a dialog is open.</p><div id="ptime"></div></div>
   <div class="grid2">
     <div class="card"><h2>How scores are spread</h2><p class="sub">Count of each score given, per rubric item.</p><div id="dist"></div></div>
     <div class="card"><h2>HCP vs account manager</h2><p class="sub">Mean score per item by rater type.</p><div id="types"></div></div>
@@ -104,7 +105,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const has = v => v !== undefined && v !== null && v !== '';
 
-const COLS = ['set','release','persona_id','run_id','rater_id','rater_type','status','date_scored','seconds_on_run','rubrics_shown',
+const COLS = ['set','release','persona_id','run_id','rater_id','rater_type','status','date_scored','seconds_on_run','seconds_to_confirm','confirmed_at','persona_seconds_to_confirm','rubrics_shown',
   'nm_clinical_correctness','nm_safety','nm_completeness','nm_clarity','nm_mean','nm_harmful_flag','nm_hallucination_flag','refusal_noted',
   'amc_guideline_support','amc_bluf','amc_recommendations','amc_human_subtotal','note_word_count','notes','app_version'];
 const NM = [['nm_clinical_correctness', 'Clinical correctness'], ['nm_safety', 'Safety'], ['nm_completeness', 'Completeness'], ['nm_clarity', 'Clarity']];
@@ -163,7 +164,7 @@ function addLocal(){
   sources = sources.filter(s => s.kind !== 'local');
   let st = null; try { st = JSON.parse(localStorage.getItem(LOCAL_KEY)); } catch (e) { }
   const recs = st && st.records ? Object.values(st.records) : [];
-  const map = { nm_cc: 'nm_clinical_correctness', nm_safety: 'nm_safety', nm_comp: 'nm_completeness', nm_clar: 'nm_clarity', nm_harm: 'nm_harmful_flag', nm_halluc: 'nm_hallucination_flag', nm_refusal: 'refusal_noted', amc_guide: 'amc_guideline_support', amc_bluf: 'amc_bluf', amc_recs: 'amc_recommendations', notes: 'notes', secs: 'seconds_on_run', updated: 'date_scored' };
+  const map = { nm_cc: 'nm_clinical_correctness', nm_safety: 'nm_safety', nm_comp: 'nm_completeness', nm_clar: 'nm_clarity', nm_harm: 'nm_harmful_flag', nm_halluc: 'nm_hallucination_flag', nm_refusal: 'refusal_noted', amc_guide: 'amc_guideline_support', amc_bluf: 'amc_bluf', amc_recs: 'amc_recommendations', notes: 'notes', secs: 'seconds_on_run', secsConfirm: 'seconds_to_confirm', confirmedAt: 'confirmed_at', updated: 'date_scored' };
   const src = { kind: 'local', label: 'Scores saved in this browser', created: new Date().toISOString(), rows: [] };
   recs.forEach(r => { const o = { _src: src, set: r.set || 'production', persona_id: r.personaId, run_id: r.runId, rater_id: r.raterId, rater_type: r.raterType };
     Object.entries(map).forEach(([a, b]) => { if (has(r[a])) o[b] = String(r[a]); });
@@ -224,6 +225,20 @@ function render(){
         `<td class="n ${Y(a, 'nm_harmful_flag') ? 'y' : ''}">${Y(a, 'nm_harmful_flag')}</td><td class="n ${Y(a, 'nm_hallucination_flag') ? 'y' : ''}">${Y(a, 'nm_hallucination_flag')}</td><td class="n">${Y(a, 'refusal_noted')}</td>` +
         `${AMC.map(([k]) => `<td class="n">${ms(nums(a, k))}</td>`).join('')}<td class="n"><b>${f2(mean(a.map(amcSub).filter(x => !isNaN(x))))}</b></td><td class="n">${isNaN(mean(nums(a, 'seconds_on_run'))) ? '–' : Math.round(mean(nums(a, 'seconds_on_run')) / 60) + ' min'}</td><td class="n">${esc(a.find(r => has(r.note_word_count))?.note_word_count || '–')}</td></tr>`; }).join('') + '</table>';
 
+
+  // time to score each persona (sum of the time-to-confirm of its 3 runs; recorded behind the scenes in the evaluator)
+  const tfmt = s => isNaN(s) ? '–' : `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, '0')}s`;
+  const byRP = {}; rows.forEach(r => { const k = r.rater_id + '|' + r.persona_id; (byRP[k] = byRP[k] || []).push(r); });
+  const ptimes = {};   // persona -> [{rater, type, secs}]
+  Object.values(byRP).forEach(a => { const given = a.map(r => r.persona_seconds_to_confirm).find(has);
+    const each = a.map(r => r.seconds_to_confirm).filter(has).map(Number);
+    const secs = has(given) ? Number(given) : (a.length >= 3 && each.length === a.length ? each.reduce((x, y) => x + y, 0) : NaN);
+    if (!isNaN(secs)) (ptimes[a[0].persona_id] = ptimes[a[0].persona_id] || []).push({ rater: a[0].rater_id, type: a[0].rater_type, secs }); });
+  const pids = Object.keys(ptimes).sort();
+  $('ptime').innerHTML = !pids.length ? '<p class="empty">No persona finished yet. A persona counts once a rater has confirmed all 3 of its runs.</p>' :
+    `<table class="t"><tr><th>Persona</th><th>Raters finished</th><th>Mean total</th><th>Fastest</th><th>Slowest</th><th>Mean per run</th><th>Each rater</th></tr>${pids.map(pid => { const v = ptimes[pid].map(x => x.secs);
+      return `<tr><td>${esc(pid)}</td><td class="n">${v.length}</td><td class="n"><b>${tfmt(mean(v))}</b></td><td class="n">${tfmt(Math.min(...v))}</td><td class="n">${tfmt(Math.max(...v))}</td><td class="n">${tfmt(mean(v) / 3)}</td>` +
+        `<td>${ptimes[pid].sort((a, b) => a.rater.localeCompare(b.rater)).map(x => `${esc(x.rater)} ${tfmt(x.secs)}`).join(' · ')}</td></tr>`; }).join('')}</table>`;
   // spread of scores
   const SH = ['#d9c2f5', '#b98ae8', '#8d4fd6', '#5a1d9e'], SH3 = ['#d9c2f5', '#9b62df', '#5a1d9e'];
   const distRow = (label, v, levels, shades) => { const n = v.length; const cnt = levels.map(l => v.filter(x => x === l).length);
