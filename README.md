@@ -13,7 +13,7 @@ All patients and data are **synthetic**; nothing connects to a real system.
 
 **Ai Abe score storage:** the evaluator saves submissions to the `aiabe_submissions` table in the **classclaim** Supabase project, and the results page reads them from there. No GitHub account is needed for raters. Table setup and access rules: [supabase/aiabe_submissions.sql](supabase/aiabe_submissions.sql). To move to another Supabase project, run that SQL there and change `SUPABASE_URL` and `SUPABASE_KEY` at the top of the script in both pages.
 
-**Guideline passage viewer:** in the evaluator, passage headings from the VA/DoD guidelines open [guideline-viewer.html](guideline-viewer.html), which shows the cited page and highlights and circles the passage. It uses copies of the VA/DoD PDFs in `guidelines/` and PDF.js (Apache 2.0) in `vendor/pdfjs/`. The AHA heart failure guideline is copyrighted, so it is not copied here; its passages link to the cited page on the publisher site.
+**Guideline passage viewer:** in the evaluator, guideline passage headings open [guideline-viewer.html](guideline-viewer.html), which shows the cited page and highlights and circles the passage. It uses copies of the guideline PDFs in `guidelines/` (VA/DoD hypertension and obesity, and the AHA/ACC/HFSA heart failure guideline) and PDF.js (Apache 2.0) in `vendor/pdfjs/`.
 
 "Today" is simulated as **June 29, 2026**, the date of the latest sample readings (Jan 1 - Jun 29, 2026).
 

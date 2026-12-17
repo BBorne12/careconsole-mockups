@@ -42,8 +42,9 @@ main{padding:16px 0 40px;display:flex;flex-direction:column;align-items:center;g
 import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
 
-// Guidelines hosted in this project (public US government works).
+// Guidelines hosted in this project.
 const DOCS = {
+  hf: { file: 'guidelines/AHA-ACC-HFSA-Heart-Failure-Guideline-2022.pdf', name: 'AHA/ACC/HFSA Guideline – Heart Failure (2022)' },
   htn: { file: 'guidelines/VA-DoD-Hypertension-CPG-2026.pdf', name: 'VA/DoD CPG – Hypertension (2026)' },
   obesity: { file: 'guidelines/VA-DoD-Obesity-CPG-2025.pdf', name: 'VA/DoD CPG – Overweight and Obesity (2025)' }
 };
@@ -67,10 +68,10 @@ const norm = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
 let pdf, scale = 0, pagesShown = [], match = null;
 const SPAN = 2; // pages after the cited one that the passage may run onto
 
-// Find the passage in the text of the cited page and the next ones.
+// Find the passage in the text around the cited page (a passage can start at the foot of the page before).
 async function findPassage() {
   const items = []; let S = '';
-  for (let n = page0; n <= Math.min(pdf.numPages, page0 + SPAN); n++) {
+  for (let n = Math.max(1, page0 - 1); n <= Math.min(pdf.numPages, page0 + SPAN); n++) {
     const tc = await (await pdf.getPage(n)).getTextContent();
     tc.items.forEach((it, i) => { if (!it.str) return; const t = norm(it.str); if (!t) return;
       items.push({ n, i, a: S.length, b: S.length + t.length }); S += t; });
@@ -108,18 +109,24 @@ async function renderPage(n, where = 'end') {
   await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
   const ids = match && match.hit[n];
   if (ids) {
-    const tc = await page.getTextContent(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const tc = await page.getTextContent();
+    // Highlight each line; start a new circle when the text jumps above the current circle (the next column).
+    const groups = []; let g = null;
     tc.items.forEach((it, i) => {
-      if (!ids.has(i)) return;
+      if (!ids.has(i) || !it.str.trim()) return;
+      if (Math.abs(it.transform[1]) > 0.01 || Math.abs(it.transform[2]) > 0.01) return; // rotated margin text (download stamps)
       const t = pdfjsLib.Util.transform(vp.transform, it.transform), h = Math.hypot(t[2], t[3]), w = it.width * scale;
       const r = { l: t[4] - 1, t: t[5] - h * 0.85, w: w + 2, h: h * 1.1 };
       const d = document.createElement('div'); d.className = 'hl';
       Object.assign(d.style, { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px' }); box.append(d);
-      x0 = Math.min(x0, r.l); y0 = Math.min(y0, r.t); x1 = Math.max(x1, r.l + r.w); y1 = Math.max(y1, r.t + r.h);
+      if (!g || r.t < g.y0 - r.h) groups.push(g = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+      g.x0 = Math.min(g.x0, r.l); g.y0 = Math.min(g.y0, r.t); g.x1 = Math.max(g.x1, r.l + r.w); g.y1 = Math.max(g.y1, r.t + r.h);
     });
-    const ring = document.createElement('div'); ring.className = 'ring';
-    Object.assign(ring.style, { left: (x0 - 8) + 'px', top: (y0 - 6) + 'px', width: (x1 - x0 + 16) + 'px', height: (y1 - y0 + 12) + 'px' });
-    box.append(ring);
+    groups.forEach(g => {
+      const ring = document.createElement('div'); ring.className = 'ring';
+      Object.assign(ring.style, { left: (g.x0 - 8) + 'px', top: (g.y0 - 6) + 'px', width: (g.x1 - g.x0 + 16) + 'px', height: (g.y1 - g.y0 + 12) + 'px' });
+      box.append(ring);
+    });
   }
   return box;
 }

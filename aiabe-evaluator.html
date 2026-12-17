@@ -594,10 +594,10 @@ function renderHeader(){
 /* ---- data pane ---- */
 let dataTab = 0;
 // Full-guideline PDFs for the passage sources. The packs cite PDF page numbers (checked against each PDF).
-// VA/DoD guidelines are copied into guidelines/ and open in guideline-viewer.html, which highlights the passage; the AHA one opens at its page on the publisher site.
+// Copies are kept in guidelines/ and open in guideline-viewer.html, which highlights the passage.
 // [source pattern, external PDF, doc key for the highlight viewer (guideline-viewer.html) when the PDF is hosted here]
 const GUIDELINE_PDFS = [
-  [/^AHA\/ACC\/HFSA Guideline - Heart Failure \(2022\)/, 'https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001063', ''],
+  [/^AHA\/ACC\/HFSA Guideline - Heart Failure \(2022\)/, 'https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001063', 'hf'],
   [/^VA\/DoD CPG - Hypertension \(2026\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/htn/HTN-CPG_2026-Guideline_final_20261027.pdf', 'htn'],
   [/^VA\/DoD CPG - Overweight and Obesity \(2025\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/obesity/OBE-CPG_2025-Guideline_final_20251105.pdf', 'obesity']
 ];
