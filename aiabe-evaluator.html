@@ -300,15 +300,19 @@ table.t tr:nth-child(even) td{background:#f6f6f6}
 <div class="modal" id="raterModal">
   <div class="box" style="width:min(460px,100%)">
     <h2>Who is scoring?</h2>
-    <p>Your Rater ID is attached to every score you enter (e.g. <b>AM-1</b> or <b>HCP-2</b>). Use the same ID every session. Scores are saved in this browser as you go.</p>
+    <p>For your Rater ID, enter your <b>first and last initials</b> (e.g. <b>JS</b> for Jane Smith). It is attached to every score you enter, so use the same ID every session. Scores are saved in this browser as you go.</p>
     <label class="f" for="rType">Rater type</label>
     <select id="rType">
+      <option value="" selected disabled>Choose your rater type…</option>
       <option value="TEST">Test / demo</option>
-      <option value="AM">Account manager (Phase 2)</option>
-      <option value="HCP" selected>HCP – RN / other clinician (Phase 3)</option>
+      <option value="AM">AMC AE/AM</option>
+      <option value="AMC_VARN">AMC VA RN’s</option>
+      <option value="AMC_RN">AMC non-VA RN’s</option>
+      <option value="AFS_NC">AFS non-clinical</option>
+      <option value="AFS_C">AFS clinical</option>
     </select>
-    <label class="f" for="rId">Rater ID</label>
-    <input type="text" id="rId" placeholder="e.g. HCP-1" maxlength="20" autocomplete="off">
+    <label class="f" for="rId">Rater ID (your first and last initials)</label>
+    <input type="text" id="rId" placeholder="e.g. JS" maxlength="20" autocomplete="off">
     <div class="err" id="rErr"></div>
     <div class="row"><button class="btn" id="rGo">Start scoring</button><button class="btn ghost" id="rCancel" style="display:none">Cancel</button></div>
   </div>
@@ -432,9 +436,12 @@ const AMC_CRIT = [
 // AMC criteria 1 (faithful), 2 (no invented facts), 6 (format/length) and the word-limit / invented-facts Yes/No checks are
 // handled by the automated review phase, so they are not asked of human raters.
 const AMC_YN = [];
+const RTYPE = {TEST:'Test', AM:'AMC AE/AM', AMC_VARN:'AMC VA RN', AMC_RN:'AMC non-VA RN', AFS_NC:'AFS non-clinical', AFS_C:'AFS clinical', HCP:'HCP'};
+const BRIEF_NONCLIN = 'Non-clinical raters: you are not asked for a clinical opinion beyond the materials. Judge correctness against the inputs and passages, and clarity as a user of the note. If a clinical point goes beyond what the passages support, do not guess or look it up. Score on the evidence and write "needs clinical review" in the notes.';
+const BRIEF_CLIN = 'Clinical raters: apply professional judgment to safety, red flags and escalation, but only to what the note and its inputs show. Score from the standpoint of the Home Telehealth care coordinator who will act on the note. Where your clinical view goes beyond the passages, say so in the notes.';
 const BRIEFS = {
-  AM:'Account managers: you are not asked for a clinical opinion beyond the materials. Judge correctness against the inputs and passages, and clarity as a user of the note. If a clinical point goes beyond what the passages support, do not guess or look it up. Score on the evidence and write "needs clinical review" in the notes.',
-  HCP:'HCPs: apply professional judgment to safety, red flags and escalation, but only to what the note and its inputs show. Score from the standpoint of the Home Telehealth care coordinator who will act on the note. Where your clinical view goes beyond the passages, say so in the notes.',
+  AM:BRIEF_NONCLIN, AFS_NC:BRIEF_NONCLIN,
+  AMC_VARN:BRIEF_CLIN, AMC_RN:BRIEF_CLIN, AFS_C:BRIEF_CLIN, HCP:BRIEF_CLIN,
   TEST:'Test mode: scores are saved like real ones. Use a Test rater ID so they are easy to exclude.'
 };
 const APP_VERSION = '0.2-prototype';
@@ -578,7 +585,7 @@ function renderHeader(){
   $('runPills').innerHTML=p.runs.map((r,i)=>`<button data-run="${esc(r.runId)}" class="${r.runId===run.runId?'on':''}" title="${esc(r.runId)} · ${statusOf(getRec(r.runId))}"><span class="dot ${stCls(statusOf(getRec(r.runId)))}"></span>Run ${i+1}</button>`).join('');
   const c=progressCounts();
   $('prog').innerHTML=`<b>${c.done}/${c.total}</b> runs scored`;
-  $('raterChip').textContent = state.rater ? `${state.rater.id} · ${({AM:'Account mgr',HCP:'HCP',TEST:'Test'})[state.rater.type]||state.rater.type} ⇄` : 'Set rater';
+  $('raterChip').textContent = state.rater ? `${state.rater.id} · ${RTYPE[state.rater.type]||state.rater.type} ⇄` : 'Set rater';
   const d=$('dirty');
   if(state.dirty){ d.textContent='● not exported'; d.className='dirty'; d.title='You have changes that are not in an exported file yet'; }
   else { d.textContent= state.lastExport ? '✓ exported '+new Date(state.lastExport).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; d.className='dirty clean'; }
@@ -960,8 +967,9 @@ function openRater(cancelable){
   setTimeout(()=>$('rId').focus(),50);
 }
 function submitRater(){
-  const id=$('rId').value.trim(), type=$('rType').value;
-  if(!/^[A-Za-z0-9_-]{2,20}$/.test(id)){ $('rErr').textContent='Use 2–20 letters, numbers, - or _ (e.g. HCP-1).'; return; }
+  const id=$('rId').value.trim().toUpperCase(), type=$('rType').value;
+  if(!/^[A-Za-z0-9_-]{2,20}$/.test(id)){ $('rErr').textContent='Enter your first and last initials (e.g. JS). Use only letters, numbers, - or _.'; return; }
+  if(!type){ $('rErr').textContent='Choose your rater type.'; return; }
   flushSecs(); state.rater={id,type}; saveState(); $('raterModal').classList.remove('on'); qIdx=firstOpen(); renderAll();
   if(!state.ui.seenGuide) openGuide();
 }

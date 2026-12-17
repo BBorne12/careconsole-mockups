@@ -14,7 +14,7 @@ create table if not exists public.aiabe_submissions (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   rater_id text not null check (char_length(rater_id) between 1 and 64),
-  rater_type text not null check (rater_type in ('HCP', 'AM', 'TEST')),
+  rater_type text not null check (rater_type in ('TEST', 'AM', 'AMC_VARN', 'AMC_RN', 'AFS_NC', 'AFS_C', 'HCP')),
   runs_scored int not null default 0,
   runs_complete int not null default 0,
   app_version text check (char_length(app_version) <= 32),
@@ -32,3 +32,9 @@ create policy "anyone can read scores" on public.aiabe_submissions
   for select to anon, authenticated using (true);
 
 grant select, insert on public.aiabe_submissions to anon, authenticated;
+
+-- 2026-12-17: added rater types AMC VA RN, AMC non-VA RN, AFS non-clinical, AFS clinical.
+-- Run this on a table created before that date:
+alter table public.aiabe_submissions drop constraint if exists aiabe_submissions_rater_type_check;
+alter table public.aiabe_submissions add constraint aiabe_submissions_rater_type_check
+  check (rater_type in ('TEST', 'AM', 'AMC_VARN', 'AMC_RN', 'AFS_NC', 'AFS_C', 'HCP'));

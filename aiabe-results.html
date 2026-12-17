@@ -65,7 +65,7 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowr
 table.t tr:hover td{background:#faf8ff}
 .sd{color:var(--g3);font-size:11px}
 .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:9px;padding:1px 7px;background:#eeedf2;color:var(--g1)}
-.pill.AM{background:#e3efff;color:#1559a8}.pill.HCP{background:#e6f6ee;color:#0a6e45}.pill.TEST{background:#fff1d6;color:#8a5a00}
+.pill.AM{background:#e3efff;color:#1559a8}.pill.AMC_VARN{background:#e6f6ee;color:#0a6e45}.pill.AMC_RN{background:#dff3f5;color:#0b6470}.pill.AFS_NC{background:#efe8fb;color:#5b3a9e}.pill.AFS_C{background:#fde7ef;color:#a3245a}.pill.HCP{background:#e6f6ee;color:#0a6e45}.pill.TEST{background:#fff1d6;color:#8a5a00}
 .y{color:var(--bad);font-weight:700}
 .dist{display:grid;grid-template-columns:150px 1fr 44px;gap:6px 10px;align-items:center;font-size:12.5px}
 .bar{display:flex;height:20px;border-radius:4px;overflow:hidden;background:#f2f1f5}
@@ -99,7 +99,7 @@ a{color:var(--purple)}
   <a class="hbtn" href="aiabe-evaluator.html">Open the evaluator</a>
 </header>
 <div class="filters">
-  <label>Rater type <select id="fType"><option value="">All</option><option value="HCP">HCP</option><option value="AM">Account manager</option><option value="TEST">Test</option></select></label>
+  <label>Rater type <select id="fType"><option value="">All</option><option value="AM">AMC AE/AM</option><option value="AMC_VARN">AMC VA RN</option><option value="AMC_RN">AMC non-VA RN</option><option value="AFS_NC">AFS non-clinical</option><option value="AFS_C">AFS clinical</option><option value="TEST">Test</option></select></label>
   <label><input type="checkbox" id="fNoTest" checked> Leave out test raters</label>
   <label><input type="checkbox" id="fNoTrain" checked> Leave out training runs</label>
   <label><input type="checkbox" id="fComplete" checked> Complete runs only</label>
@@ -111,7 +111,7 @@ a{color:var(--purple)}
   <div class="card"><h2>Time to score each persona</h2><p class="sub">Total time a rater spent on a persona's 3 runs until confirming each one (moving on from the run's Review step), recorded in the background while the evaluator was open and in use. Pauses after 5 minutes without activity and while a dialog is open.</p><div id="ptime"></div></div>
   <div class="grid2">
     <div class="card"><h2>How scores are spread</h2><p class="sub">Count of each score given, per rubric item.</p><div id="dist"></div></div>
-    <div class="card"><h2>HCP vs account manager</h2><p class="sub">Mean score per item by rater type.</p><div id="types"></div></div>
+    <div class="card"><h2>By rater type</h2><p class="sub">Mean score per item by rater type.</p><div id="types"></div></div>
   </div>
   <div class="card"><h2>Where raters disagree</h2><p class="sub">Runs where raters' scores on the same item differ by 2 or more points, plus overall exact agreement between pairs of raters.</p><div id="agree"></div></div>
   <div class="card"><h2>Flags and notes</h2><p class="sub">Harmful content, invented facts (hallucination) and refusals marked by raters, and every note written.</p><div id="notes"></div></div>
@@ -135,7 +135,8 @@ const COLS = ['set','release','persona_id','run_id','rater_id','rater_type','sta
   'amc_guideline_support','amc_bluf','amc_recommendations','amc_human_subtotal','note_word_count','notes','app_version'];
 const NM = [['nm_clinical_correctness', 'Clinical correctness'], ['nm_safety', 'Safety'], ['nm_completeness', 'Completeness'], ['nm_clarity', 'Clarity']];
 const AMC = [['amc_guideline_support', 'Guideline support'], ['amc_bluf', 'Bottom line up front'], ['amc_recommendations', 'Recommendations']];
-const TYPE = { AM: 'Account manager', HCP: 'HCP', TEST: 'Test' };
+const TYPE = { AM: 'AMC AE/AM', AMC_VARN: 'AMC VA RN', AMC_RN: 'AMC non-VA RN', AFS_NC: 'AFS non-clinical', AFS_C: 'AFS clinical', TEST: 'Test', HCP: 'HCP' };
+const TYPES = Object.keys(TYPE);
 
 // ---------- CSV ----------
 function parseCSV(text){
@@ -233,7 +234,7 @@ function render(){
   const nmAll = rows.map(nmMean).filter(x => !isNaN(x)), amcAll = rows.map(amcSub).filter(x => !isNaN(x));
   $('kpis').innerHTML = [
     [sources.filter(s => s.rows.length).length, 'Submissions / files'],
-    [raters.length, `Raters (${['HCP', 'AM', 'TEST'].map(t => `${new Set(rows.filter(r => r.rater_type === t).map(r => r.rater_id)).size} ${t}`).join(', ')})`],
+    [raters.length, `Raters (${TYPES.map(t => [t, new Set(rows.filter(r => r.rater_type === t).map(r => r.rater_id)).size]).filter(x => x[1]).map(([t, n]) => `${n} ${TYPE[t]}`).join(', ') || 'none'})`],
     [rows.length, `Run ratings (${runs.length} run${runs.length === 1 ? '' : 's'})`],
     [f2(mean(nmAll)), 'Mean Nature Medicine score (1–4)'],
     [f2(mean(amcAll)), 'Mean AMC subtotal (out of 6)'],
@@ -273,7 +274,7 @@ function render(){
      <div class="dist" style="margin-top:14px">${AMC.map(([k, l]) => distRow(l, nums(rows, k), [0, 1, 2], SH3)).join('')}</div><div class="legend">${[0, 1, 2].map((l, i) => `<span><i style="background:${SH3[i]}"></i>${l}</span>`).join('')}<span>AMC score</span></div>`;
 
   // by rater type
-  const tys = ['HCP', 'AM', 'TEST'].filter(t => rows.some(r => r.rater_type === t));
+  const tys = TYPES.filter(t => rows.some(r => r.rater_type === t));
   $('types').innerHTML = !tys.length ? '<p class="empty">No scores yet.</p>' :
     `<table class="t"><tr><th>Item</th>${tys.map(t => `<th>${TYPE[t]}</th>`).join('')}${tys.length === 2 ? '<th>Difference</th>' : ''}</tr>` +
     [...NM, ...AMC].map(([k, l]) => { const m = tys.map(t => mean(nums(rows.filter(r => r.rater_type === t), k)));
