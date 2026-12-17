@@ -8,7 +8,7 @@ $types = @{
   '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json; charset=utf-8'
   '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'
   '.gif' = 'image/gif'; '.ico' = 'image/x-icon'; '.md' = 'text/plain; charset=utf-8'
-  '.mp4' = 'video/mp4'; '.woff2' = 'font/woff2'
+  '.mp4' = 'video/mp4'; '.woff2' = 'font/woff2'; '.mjs' = 'text/javascript; charset=utf-8'; '.pdf' = 'application/pdf'
 }
 
 $listener = New-Object System.Net.HttpListener

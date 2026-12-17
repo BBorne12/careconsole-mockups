@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guideline passage</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;background:#525659;color:#1d2433}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:9px 16px;background:#fff;border-bottom:1px solid #d6dae3;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+header h1{font-size:15px;margin:0;font-weight:600;flex:1 1 320px;min-width:0}
+header h1 small{display:block;font-weight:400;color:#5a6478;font-size:12.5px}
+.btn{font:inherit;font-size:13px;padding:5px 10px;border:1px solid #c7ccd8;border-radius:6px;background:#fff;color:#1d2433;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#f1f3f8}
+.btn:disabled{opacity:.45;cursor:default}
+#status{flex-basis:100%;font-size:12.5px;color:#5a6478}
+#status.ok::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:rgba(255,214,0,.8);border:1px solid #d9a400;vertical-align:-1px}
+#status.warn{color:#8a5a00}
+main{padding:16px 0 40px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.page{position:relative;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.page canvas{display:block}
+.page .lbl{position:absolute;top:-19px;right:0;color:#e6e8ec;font-size:12px}
+.hl{position:absolute;background:rgba(255,214,0,.42);mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
+.ring{position:absolute;border:2.5px solid #d93025;border-radius:10px;pointer-events:none}
+.more{color:#e6e8ec;background:transparent;border-color:#8a8f96}
+.more:hover{background:rgba(255,255,255,.1)}
+.err{color:#fff;padding:40px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Guideline passage<small id="sub"></small></h1>
+  <button class="btn" id="zOut" title="Zoom out">−</button>
+  <button class="btn" id="zIn" title="Zoom in">+</button>
+  <button class="btn" id="toHl" title="Scroll to the highlighted passage">Go to passage</button>
+  <a class="btn" id="full" target="_blank" rel="noopener">Open full PDF ↗</a>
+  <div id="status">Loading the guideline…</div>
+</header>
+<main id="pages"></main>
+
+<script type="module">
+import * as pdfjsLib from './vendor/pdfjs/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.min.mjs';
+
+// Guidelines hosted in this project (public US government works).
+const DOCS = {
+  htn: { file: 'guidelines/VA-DoD-Hypertension-CPG-2026.pdf', name: 'VA/DoD CPG – Hypertension (2026)' },
+  obesity: { file: 'guidelines/VA-DoD-Obesity-CPG-2025.pdf', name: 'VA/DoD CPG – Overweight and Obesity (2025)' }
+};
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.hash.slice(1));
+const doc = DOCS[P.get('doc')];
+const page0 = Math.max(1, parseInt(P.get('page'), 10) || 1);
+const quote = P.get('q') || '';
+const status = (t, cls = '') => { $('status').textContent = t; $('status').className = cls; };
+
+if (!doc) { status('Unknown guideline.', 'warn'); throw new Error('unknown doc'); }
+document.title = `${doc.name}, p. ${page0}`;
+$('title').firstChild.textContent = doc.name;
+$('sub').textContent = `Page ${page0}` + (P.get('n') ? ` · passage [${P.get('n')}]` : '');
+$('full').href = `${doc.file}#page=${page0}`;
+
+// Letters and digits only, lower case, so spacing, hyphens, quotes and
+// broken characters in the pack text do not stop a match.
+const norm = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+
+let pdf, scale = 0, pagesShown = [], match = null;
+const SPAN = 2; // pages after the cited one that the passage may run onto
+
+// Find the passage in the text of the cited page and the next ones.
+async function findPassage() {
+  const items = []; let S = '';
+  for (let n = page0; n <= Math.min(pdf.numPages, page0 + SPAN); n++) {
+    const tc = await (await pdf.getPage(n)).getTextContent();
+    tc.items.forEach((it, i) => { if (!it.str) return; const t = norm(it.str); if (!t) return;
+      items.push({ n, i, a: S.length, b: S.length + t.length }); S += t; });
+  }
+  // Drop words with broken characters, and the first and last word, which may be cut off mid-word.
+  const words = quote.split(/\s+/).filter(w => !/[^\x20-\x7e‘-”]/.test(w)).map(norm).filter(Boolean).slice(1, -1);
+  if (words.length < 4) return null;
+  const K = Math.min(8, words.length);
+  const win = i => words.slice(i, i + K).join('');
+  let start = -1, end = -1;
+  for (let i = 0; i + K <= words.length && start < 0; i++) { const p = S.indexOf(win(i)); if (p >= 0) start = p; }
+  if (start < 0) return null;
+  // Furthest match of an end anchor within reach, so a phrase repeated early in the passage is not taken as its end.
+  const reach = start + Math.ceil(norm(quote).length * 1.4);
+  for (let i = words.length - K; i >= 0 && end < 0; i--) { const w = win(i), p = S.lastIndexOf(w, reach); if (p >= start) end = p + w.length; }
+  if (end < 0) end = start + win(0).length;
+  const hit = {};
+  items.forEach(it => { if (it.b > start && it.a < end) (hit[it.n] = hit[it.n] || new Set()).add(it.i); });
+  return { hit, pages: Object.keys(hit).map(Number) };
+}
+
+async function renderPage(n, where = 'end') {
+  const page = await pdf.getPage(n);
+  if (!scale) scale = Math.min(1.6, Math.max(0.6, (Math.min(innerWidth, 1100) - 40) / page.getViewport({ scale: 1 }).width));
+  const vp = page.getViewport({ scale });
+  const box = document.createElement('div'); box.className = 'page'; box.id = 'p' + n;
+  box.style.width = vp.width + 'px'; box.style.height = vp.height + 'px';
+  const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = 'p. ' + n; box.append(lbl);
+  const cv = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);
+  cv.style.width = vp.width + 'px'; cv.style.height = vp.height + 'px';
+  box.append(cv);
+  const main = $('pages'), moreBtn = main.querySelector(where === 'start' ? '#moreUp' : '#moreDown');
+  where === 'start' ? moreBtn.after(box) : moreBtn.before(box);
+  await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+  const ids = match && match.hit[n];
+  if (ids) {
+    const tc = await page.getTextContent(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    tc.items.forEach((it, i) => {
+      if (!ids.has(i)) return;
+      const t = pdfjsLib.Util.transform(vp.transform, it.transform), h = Math.hypot(t[2], t[3]), w = it.width * scale;
+      const r = { l: t[4] - 1, t: t[5] - h * 0.85, w: w + 2, h: h * 1.1 };
+      const d = document.createElement('div'); d.className = 'hl';
+      Object.assign(d.style, { left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px' }); box.append(d);
+      x0 = Math.min(x0, r.l); y0 = Math.min(y0, r.t); x1 = Math.max(x1, r.l + r.w); y1 = Math.max(y1, r.t + r.h);
+    });
+    const ring = document.createElement('div'); ring.className = 'ring';
+    Object.assign(ring.style, { left: (x0 - 8) + 'px', top: (y0 - 6) + 'px', width: (x1 - x0 + 16) + 'px', height: (y1 - y0 + 12) + 'px' });
+    box.append(ring);
+  }
+  return box;
+}
+
+async function renderAll() {
+  const main = $('pages'); main.innerHTML = '';
+  const up = document.createElement('button'); up.className = 'btn more'; up.id = 'moreUp'; up.textContent = '↑ Show the page before';
+  const down = document.createElement('button'); down.className = 'btn more'; down.id = 'moreDown'; down.textContent = '↓ Show the next page';
+  main.append(up, down);
+  for (const n of pagesShown) await renderPage(n);
+  up.disabled = pagesShown[0] <= 1; down.disabled = pagesShown[pagesShown.length - 1] >= pdf.numPages;
+  up.onclick = async () => { const n = pagesShown[0] - 1; if (n < 1) return; pagesShown.unshift(n); const y = scrollY, b = await renderPage(n, 'start'); scrollTo(0, y + b.offsetHeight + 26); up.disabled = n <= 1; };
+  down.onclick = async () => { const n = pagesShown[pagesShown.length - 1] + 1; if (n > pdf.numPages) return; pagesShown.push(n); await renderPage(n); down.disabled = n >= pdf.numPages; };
+}
+
+function goToHighlight() {
+  const el = document.querySelector('.ring') || $('p' + page0);
+  if (el) { scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 24), behavior: 'smooth' }); }
+}
+
+try {
+  pdf = await pdfjsLib.getDocument(doc.file).promise;
+  if (page0 > pdf.numPages) throw new Error('page out of range');
+  match = quote ? await findPassage() : null;
+  pagesShown = match ? [...new Set([page0, ...match.pages])].sort((a, b) => a - b) : [page0];
+  for (let n = pagesShown[0]; n < pagesShown[pagesShown.length - 1]; n++) if (!pagesShown.includes(n)) pagesShown.push(n);
+  pagesShown.sort((a, b) => a - b);
+  await renderAll();
+  if (match) status(`The cited passage is highlighted and circled${match.pages.length > 1 ? ` (it runs from page ${match.pages[0]} to ${match.pages[match.pages.length - 1]})` : ''}.`, 'ok');
+  else status(quote ? `Showing page ${page0}. The passage wording could not be matched exactly, so it is not highlighted.` : `Showing page ${page0}.`, quote ? 'warn' : '');
+  goToHighlight();
+} catch (e) {
+  console.error(e);
+  status('The guideline could not be shown here. Use “Open full PDF”.', 'warn');
+  $('pages').innerHTML = '<p class="err">Could not load the PDF.</p>';
+}
+
+$('toHl').onclick = goToHighlight;
+const rezoom = async f => { if (!pdf) return; scale = Math.min(3, Math.max(0.5, scale * f)); await renderAll(); goToHighlight(); };
+$('zIn').onclick = () => rezoom(1.2);
+$('zOut').onclick = () => rezoom(1 / 1.2);
+</script>
+</body>
+</html>

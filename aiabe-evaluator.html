@@ -593,14 +593,20 @@ function renderHeader(){
 
 /* ---- data pane ---- */
 let dataTab = 0;
-// Official full-guideline PDFs for the passage sources. The packs cite PDF page numbers (checked against each PDF),
-// so adding #page=N opens the cited page in the browser's PDF viewer.
+// Full-guideline PDFs for the passage sources. The packs cite PDF page numbers (checked against each PDF).
+// VA/DoD guidelines are copied into guidelines/ and open in guideline-viewer.html, which highlights the passage; the AHA one opens at its page on the publisher site.
+// [source pattern, external PDF, doc key for the highlight viewer (guideline-viewer.html) when the PDF is hosted here]
 const GUIDELINE_PDFS = [
-  [/^AHA\/ACC\/HFSA Guideline - Heart Failure \(2022\)/, 'https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001063'],
-  [/^VA\/DoD CPG - Hypertension \(2026\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/htn/HTN-CPG_2026-Guideline_final_20261027.pdf'],
-  [/^VA\/DoD CPG - Overweight and Obesity \(2025\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/obesity/OBE-CPG_2025-Guideline_final_20251105.pdf']
+  [/^AHA\/ACC\/HFSA Guideline - Heart Failure \(2022\)/, 'https://www.ahajournals.org/doi/pdf/10.1161/CIR.0000000000001063', ''],
+  [/^VA\/DoD CPG - Hypertension \(2026\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/htn/HTN-CPG_2026-Guideline_final_20261027.pdf', 'htn'],
+  [/^VA\/DoD CPG - Overweight and Obesity \(2025\)/, 'https://www.healthquality.va.gov/HEALTHQUALITY/guidelines/CD/obesity/OBE-CPG_2025-Guideline_final_20251105.pdf', 'obesity']
 ];
-function guidelineUrl(src){ const g=GUIDELINE_PDFS.find(([re])=>re.test(src||'')); if(!g) return ''; const m=/p\.\s*(\d+)/.exec(src); return g[1]+(m?'#page='+m[1]:''); }
+function guidelineUrl(src, text, n){
+  const g=GUIDELINE_PDFS.find(([re])=>re.test(src||'')); if(!g) return '';
+  const m=/p\.\s*(\d+)/.exec(src);
+  if(g[2] && m) return 'guideline-viewer.html#'+new URLSearchParams({doc:g[2], page:m[1], n:n||'', q:text||''}).toString();
+  return g[1]+(m?'#page='+m[1]:'');
+}
 function dataViews(p){
   const v=(p.dataViews||[]).map(x=>({title:x.title, images:x.images||[], note:x.note}));
   v.push({title:`Guideline passages${p.passages&&p.passages.length?' ('+p.passages.length+')':''}`, passages:p.passages||[]});
@@ -618,7 +624,7 @@ function renderData(hit){
     h+=v.images.map(im=>`<div class="imgwrap"><img src="${im.src}" alt="${esc(im.caption||v.title)}" data-zoom="1">${im.caption?`<div class="cap">${esc(im.caption)}</div>`:''}</div>`).join('');
     h+=v.images.length?'<p class="hint">Care Console data the note was written from. Click any image to enlarge.</p>':'<p class="hint">Care Console data the note was written from.</p>';
   } else {
-    h+= v.passages.length ? v.passages.map((ps,i)=>`<div class="psg ${hit==i+1?'hit':''}" id="psg-${i+1}"><h4>${guidelineUrl(ps.source)?`<a href="${esc(guidelineUrl(ps.source))}" target="_blank" rel="noopener" title="Open this page of the guideline (PDF, new tab)">[${i+1}] ${esc(ps.source)}<span class="ext" aria-hidden="true">↗</span></a>`:`[${i+1}] ${esc(ps.source||'Guideline passage')}`}</h4><div>${esc(ps.text||'')}</div></div>`).join('')
+    h+= v.passages.length ? v.passages.map((ps,i)=>`<div class="psg ${hit==i+1?'hit':''}" id="psg-${i+1}"><h4>${guidelineUrl(ps.source)?`<a href="${esc(guidelineUrl(ps.source,ps.text,i+1))}" target="_blank" rel="noopener" title="Open this page of the guideline (new tab)">[${i+1}] ${esc(ps.source)}<span class="ext" aria-hidden="true">↗</span></a>`:`[${i+1}] ${esc(ps.source||'Guideline passage')}`}</h4><div>${esc(ps.text||'')}</div></div>`).join('')
       : `<div class="empty"><b>Not included in this prototype${hit?` (you clicked citation [${hit}])`:''}.</b><br>In the full build, the seven retrieved guideline passages for this run will be listed here so raters can check the [1]–[6] citations in the note (needed for AMC criterion 3 and the NM hallucination flag).</div>`;
   }
   $('dataBody').innerHTML=h; $('dataBody').scrollTop=0;
